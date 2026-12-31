@@ -8,7 +8,7 @@ permissions:
 jobs:
   shizuku:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -22,6 +22,7 @@ jobs:
         mkdir -p apks new
         gh release download v3.8.36 -R uamo11/OpenManager -p '*-debug.apk' -O apks/old.apk
         curl -sfL -o apks/shizuku.apk https://github.com/RikkaApps/Shizuku/releases/download/v13.6.0/shizuku-v13.6.0.r1086.2650830c-release.apk
+        for i in $(seq 1 40); do gh api "repos/uamo11/OpenManager/actions/runs/$(cat run.txt)/artifacts" -q '.artifacts[].name' | grep -q debug.apk && break; sleep 15; done
         gh run download "$(cat run.txt)" -R uamo11/OpenManager -n OpenManager-debug.apk -D new
         cp "$(find new -name '*debug*.apk' | head -1)" apks/new.apk; ls -l apks
     - run: |
