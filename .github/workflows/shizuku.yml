@@ -22,7 +22,7 @@ jobs:
         mkdir -p apks new
         gh release download v3.8.36 -R uamo11/OpenManager -p '*-debug.apk' -O apks/old.apk
         curl -sfL -o apks/shizuku.apk https://github.com/RikkaApps/Shizuku/releases/download/v13.6.0/shizuku-v13.6.0.r1086.2650830c-release.apk
-        gh run download "$(cat run.txt)" -R uamo11/OpenManager -D new
+        gh run download "$(cat run.txt)" -R uamo11/OpenManager -n OpenManager-debug.apk -D new
         cp "$(find new -name '*debug*.apk' | head -1)" apks/new.apk; ls -l apks
     - run: |
         echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
