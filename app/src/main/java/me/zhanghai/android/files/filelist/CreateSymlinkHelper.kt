@@ -24,6 +24,7 @@ import me.zhanghai.android.files.R
 import me.zhanghai.android.files.file.FileItem
 import me.zhanghai.android.files.theme.custom.OpenManagerPalette
 import me.zhanghai.android.files.ui.bindToLifecycle
+import me.zhanghai.android.files.ui.createAboveKeyboard
 import me.zhanghai.android.files.ui.isUiAlive
 import me.zhanghai.android.files.ui.runWithProgressDialog
 import me.zhanghai.android.files.util.escapeShellArg
@@ -86,7 +87,7 @@ object CreateSymlinkHelper {
                 createSymlinkAsync(activity, finalTarget, linkPathStr, finalLinkName, onComplete)
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .create()
+            .createAboveKeyboard(activity)
         if (activity is LifecycleOwner) {
             dialog.bindToLifecycle(activity)
         }

@@ -11,7 +11,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import androidx.annotation.StringRes
@@ -23,6 +22,7 @@ import me.zhanghai.android.files.R
 import me.zhanghai.android.files.app.clipboardManager
 import me.zhanghai.android.files.databinding.NameDialogBinding
 import me.zhanghai.android.files.databinding.NameDialogNameIncludeBinding
+import me.zhanghai.android.files.ui.KeyboardDialogPosition
 import me.zhanghai.android.files.util.hideTextInputLayoutErrorOnTextChange
 import me.zhanghai.android.files.util.layoutInflater
 import me.zhanghai.android.files.util.setOnEditorConfirmActionListener
@@ -35,6 +35,9 @@ abstract class NameDialogFragment : AppCompatDialogFragment() {
 
     protected open val listener: Listener
         get() = requireParentFragment() as Listener
+
+    protected lateinit var keyboardPosition: KeyboardDialogPosition
+        private set
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =
         MaterialAlertDialogBuilder(requireContext(), theme)
@@ -53,6 +56,7 @@ abstract class NameDialogFragment : AppCompatDialogFragment() {
                 binding.nameEdit.hideTextInputLayoutErrorOnTextChange(binding.nameLayout)
                 binding.nameEdit.setOnEditorConfirmActionListener { onOk() }
                 setView(binding.root)
+                KeyboardDialogPosition.prepare(this)
                 onPrepareDialogBuilder(this)
             }
             .setPositiveButton(android.R.string.ok, null)
@@ -60,7 +64,8 @@ abstract class NameDialogFragment : AppCompatDialogFragment() {
             .setNeutralButton(R.string.paste, null)
             .create()
             .apply {
-                window!!.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+                keyboardPosition =
+                    KeyboardDialogPosition.attach(this, requireActivity(), showKeyboard = true)
                 // Override the listener here so that we have control over when to close the dialog.
                 setOnShowListener {
                     getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { onOk() }

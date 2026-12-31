@@ -32,6 +32,7 @@ import me.zhanghai.android.files.provider.common.newInputStream
 import me.zhanghai.android.files.provider.common.newOutputStream
 import me.zhanghai.android.files.theme.custom.OpenManagerPalette
 import me.zhanghai.android.files.ui.bindToLifecycle
+import me.zhanghai.android.files.ui.createAboveKeyboard
 import me.zhanghai.android.files.ui.dismissSafely
 import me.zhanghai.android.files.ui.isUiAlive
 import me.zhanghai.android.files.ui.runWithProgressDialog
@@ -141,7 +142,7 @@ object FileSplitMergeHelper {
                 executeSplit(activity, fileItem, parentPath, finalSize, onComplete)
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .create()
+            .createAboveKeyboard(activity)
         if (activity is LifecycleOwner) {
             dialog.bindToLifecycle(activity)
         }
@@ -425,7 +426,7 @@ object FileSplitMergeHelper {
                 executeMerge(activity, parts, parentPath, destPath, finalName, totalSize, checkDelete.isChecked, onComplete)
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .create()
+            .createAboveKeyboard(activity)
         if (activity is LifecycleOwner) {
             dialog.bindToLifecycle(activity)
         }

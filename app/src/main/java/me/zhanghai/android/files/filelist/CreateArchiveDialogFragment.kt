@@ -8,12 +8,10 @@ package me.zhanghai.android.files.filelist
 import android.app.ActivityManager
 import android.app.Dialog
 import android.os.Bundle
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.widget.ArrayAdapter
 import androidx.annotation.StringRes
 import androidx.core.view.isGone
@@ -117,11 +115,7 @@ class CreateArchiveDialogFragment : FileNameDialogFragment() {
         return dialog
     }
 
-    /**
-     * Shows [items] when tapped, with [selected] chosen. The keyboard leaves the list room for a few
-     * of them: a tap closes it and opens the list once the dialog has moved (opened at once, the
-     * list was dismissed by the move and the first tap seemed to do nothing).
-     */
+    /** Shows [items] when tapped, with [selected] chosen. */
     private fun MaterialAutoCompleteTextView.setUpList(
         items: Array<String>,
         selected: Int,
@@ -139,35 +133,65 @@ class CreateArchiveDialogFragment : FileNameDialogFragment() {
                 if (isPopupShowing) {
                     dismissDropDown()
                 } else {
-                    hideSoftInput()
-                    postDelayed({ if (isAdded && !isPopupShowing) showDropDown() }, 300)
+                    showDropDownWithoutKeyboard()
                 }
             }
             true
         }
     }
 
+    private var showListRunnable: Runnable? = null
+
     /**
-     * Right above the keyboard and as wide as the screen. The dialog was in the middle of what the
-     * keyboard leaves, with 80dp of margin above and below, and most of it had to be scrolled
-     * (TG #1302).
+     * The keyboard leaves the list room for a few items, so it is closed first. The dialog moves to
+     * the middle of the screen then, and that would dismiss the list or leave it where the field
+     * was: it is opened once the field stays in its place.
+     */
+    private fun MaterialAutoCompleteTextView.showDropDownWithoutKeyboard() {
+        showListRunnable?.let { removeCallbacks(it) }
+        val wasAboveKeyboard = keyboardPosition.isAboveKeyboard
+        hideSoftInput()
+        if (!wasAboveKeyboard) {
+            showDropDown()
+            return
+        }
+        val location = IntArray(2)
+        var lastY = -1
+        var stillCount = 0
+        var count = 0
+        val runnable = object : Runnable {
+            override fun run() {
+                if (!isAdded || isPopupShowing) return
+                getLocationOnScreen(location)
+                val isStill = !keyboardPosition.isAboveKeyboard && location[1] == lastY
+                stillCount = if (isStill) stillCount + 1 else 0
+                lastY = location[1]
+                ++count
+                // A keyboard that does not close is no reason to have no list.
+                if (stillCount >= LIST_STILL_COUNT || count >= LIST_MAX_COUNT) {
+                    showDropDown()
+                } else {
+                    postDelayed(this, LIST_CHECK_MILLIS)
+                }
+            }
+        }
+        showListRunnable = runnable
+        postDelayed(runnable, LIST_CHECK_MILLIS)
+    }
+
+    /**
+     * As wide as the screen: the dialog has more in it than the ones that ask only for a name, and
+     * most of it had to be scrolled (TG #1302).
      */
     override fun onPrepareDialogBuilder(builder: MaterialAlertDialogBuilder) {
         val inset = dpToDimensionPixelSize(INSET_DP)
-        builder.setBackgroundInsetStart(inset).setBackgroundInsetTop(inset)
-            .setBackgroundInsetEnd(inset).setBackgroundInsetBottom(inset)
+        builder.setBackgroundInsetStart(inset).setBackgroundInsetEnd(inset)
     }
 
     override fun onStart() {
         super.onStart()
 
-        val window = dialog?.window ?: return
-        window.setSoftInputMode(
-            WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or
-                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-        )
-        window.setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-        window.setLayout(
+        dialog?.window?.setLayout(
             minOf(resources.displayMetrics.widthPixels, dpToDimensionPixelSize(MAX_WIDTH_DP)),
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
@@ -291,6 +315,9 @@ class CreateArchiveDialogFragment : FileNameDialogFragment() {
 
         private const val INSET_DP = 8
         private const val LIST_WIDTH_DP = 224
+        private const val LIST_CHECK_MILLIS = 50L
+        private const val LIST_STILL_COUNT = 4
+        private const val LIST_MAX_COUNT = 24
         private const val MAX_WIDTH_DP = 560
 
         /** In the order of R.array.om_archive_split_units. */

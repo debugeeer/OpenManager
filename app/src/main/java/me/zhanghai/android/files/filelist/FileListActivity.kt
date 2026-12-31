@@ -101,6 +101,7 @@ import me.zhanghai.android.files.storage.Storage
 import me.zhanghai.android.files.storage.StorageVolumeListLiveData
 import me.zhanghai.android.files.storage.Storages
 import me.zhanghai.android.files.ui.WindowTopInset
+import me.zhanghai.android.files.ui.createAboveKeyboard
 import me.zhanghai.android.files.util.getColorByAttr
 import me.zhanghai.android.files.util.DesktopInputPolicy
 import me.zhanghai.android.files.util.FileListShortcut
@@ -1406,6 +1407,14 @@ open class FileListActivity : AppActivity() {
                         java8.nio.file.Paths.get(file.absolutePath).createFallbackFileItem(file)?.let {
                             activeFragment.showCreateArchiveDialog(fileItemSetOf(it))
                         }
+                    }
+                    // E2E (tools/create-dialogs-e2e.sh)
+                    "create_folder" -> activeFragment.showCreateDirectoryDialog()
+                    "create_file" -> activeFragment.showCreateFileDialog()
+                    "rename_file" -> {
+                        val file = java.io.File(demoFile ?: return@postDelayed)
+                        java8.nio.file.Paths.get(file.absolutePath).createFallbackFileItem(file)
+                            ?.let { activeFragment.showRenameFileDialog(it) }
                     }
                     "apk_clone", "strip_debug" -> {
                         val file = java.io.File(demoFile ?: return@postDelayed)
@@ -4339,11 +4348,10 @@ open class FileListActivity : AppActivity() {
                     jumpToPathWithValidation(target)
                 }
             }
-            .create()
+            .createAboveKeyboard(this, showKeyboard = true)
         jumpDialog = dialog
         // A name without "/" is looked for in the current folder (PathNavigator), so a folder here
         // is one word and Enter away (#21).
-        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         editText.setOnEditorConfirmActionListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.performClick()
         }
@@ -4868,9 +4876,8 @@ open class FileListActivity : AppActivity() {
             .setPositiveButton(R.string.om_search_btn, null)
             .setNegativeButton(android.R.string.cancel, null)
             .setNeutralButton(R.string.reset) { _, _ -> activeFragment.stopSearching() }
-            .create()
-        // The keyboard comes up with the dialog, to type the name at once (#21).
-        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+            // The keyboard comes up with the dialog, to type the name at once (#21).
+            .createAboveKeyboard(this, showKeyboard = true)
         nameInput.setOnEditorConfirmActionListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.performClick()
         }
