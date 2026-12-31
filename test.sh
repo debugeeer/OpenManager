@@ -49,11 +49,16 @@ for v in old new; do
     adb shell input keyevent BACK
     # The phone kills the process that reads the files, and Shizuku itself goes on.
     open /storage/emulated/0/Download 4; adb shell pkill -9 -f [c]om.y.om:shizuku; sleep 1; look ${v}_service_killed $D "$W"
+    # A slow phone: it takes 20 s to start.
+    adb shell am force-stop $PKG; adb shell am start -W -n $MAIN >/dev/null 2>&1; sleep 6; adb shell pkill -9 -f [c]om.y.om:shizuku; sleep 1
+    timeout 60 adb shell am start -W -n $MAIN -a android.intent.action.VIEW --es $PKG.extra.PATH_URI "file://$D" >/dev/null 2>&1 &
+    P=; for _ in $(seq 1 200); do P=$(adb shell pgrep -f [c]om.y.om:shizuku | head -1 | tr -d '\r'); [ -n "$P" ] && break; done; adb shell kill -STOP $P; echo "      stopped ${P:-nothing}"; sleep 20; adb shell kill -CONT $P; sleep 8
+    T=$(texts); shot ${v}_slow_start; case "$T" in *"$W"*) pass "${v}_slow_start" ;; *) fail "${v}_slow_start: $(echo "$T" | cut -c1-300)" ;; esac
     # It never manages to start.
     adb shell am force-stop $PKG; adb shell am start -W -n $MAIN >/dev/null 2>&1; sleep 6
     # Shizuku starts it with the APK of the app: without reading it, it can't.
     A=$(adb shell pm path $PKG | head -1 | cut -d: -f2 | tr -d '\r'); adb shell su 0 chmod 600 "$A"; adb shell "head -c1 $A >/dev/null 2>&1" && echo "      the APK can still be read"
-    adb shell pkill -9 -f [c]om.y.om:shizuku; sleep 1; open $D 24; T=$(texts); shot ${v}_never_starts; echo "      never starts: $(echo "$T" | cut -c1-420)"
+    adb shell pkill -9 -f [c]om.y.om:shizuku; sleep 1; open $D 38; T=$(texts); shot ${v}_never_starts; echo "      never starts: $(echo "$T" | cut -c1-420)"
     case "$T" in *"No files"*) fail "${v}_never_starts looks empty" ;; *Error*|*denied*|*Shizuku*) pass "${v}_never_starts says why" ;; *) fail "${v}_never_starts" ;; esac
     [ $v = old ] && FAILED=$F
 done
