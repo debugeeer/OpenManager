@@ -58,7 +58,7 @@ for v in old new; do
     adb shell am force-stop $PKG; adb shell am start -W -n $MAIN >/dev/null 2>&1; sleep 6
     # Shizuku starts it with the APK of the app: without reading it, it can't.
     A=$(adb shell pm path $PKG | head -1 | cut -d: -f2 | tr -d '\r'); adb shell su 0 chmod 600 "$A"; adb shell "head -c1 $A >/dev/null 2>&1" && echo "      the APK can still be read"
-    adb shell pkill -9 -f [c]om.y.om:shizuku; sleep 1; open $D 38; T=$(texts); shot ${v}_never_starts; echo "      never starts: $(echo "$T" | cut -c1-420)"
+    adb shell pkill -9 -f [c]om.y.om:shizuku; sleep 1; open $D 45; T=$(texts); shot ${v}_never_starts; echo "      never starts: $(echo "$T" | cut -c1-420)"
     case "$T" in *"No files"*) fail "${v}_never_starts looks empty" ;; *Error*|*denied*|*Shizuku*) pass "${v}_never_starts says why" ;; *) fail "${v}_never_starts" ;; esac
     [ $v = old ] && FAILED=$F
 done
