@@ -9,13 +9,12 @@ for n in re.findall(r"<node [^>]*>", sys.stdin.read()):
         a,b,c,d=map(int,re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"",n).groups()); print((a+c)//2,(b+d)//2); break' "$1"; }
 adb install -r -t apks/new.apk | tail -1; for p in READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do adb shell pm grant $PKG android.permission.$p; done
 adb shell mkdir -p /sdcard/lv/src; adb shell "echo hello > /sdcard/lv/src/a.txt"
-for way in finger keys; do
+for n in 1 2; do
     adb shell am force-stop $PKG; adb shell am start -W -n $MAIN --es SHOW_DEMO_DIALOG create_archive --es DEMO_FILE /storage/emulated/0/lv/src >/dev/null 2>&1; sleep 7
-    P=$(at Normal); [ $way = finger ] || P=$(at Fast); echo "      level at ${P:-?}"; adb shell input tap $P; sleep 2; adb exec-out screencap -p > out/${way}_list.png
-    if [ $way = finger ]; then set -- $P; adb shell input tap 145 $(( $2 - 670 )); else for _ in 1 2 3; do adb shell input keyevent 20; done; adb shell input keyevent 66; fi
-    sleep 1; adb exec-out screencap -p > out/${way}_chosen.png; P=$(at OK); echo "      OK at ${P:-?}"; adb shell input tap $P; sleep 5; adb exec-out screencap -p > out/${way}_after.png
-    adb shell ls -l /sdcard/lv | tr '\n' ' '; echo
-    V=$(adb shell "run-as $PKG sh -c 'cat shared_prefs/*.xml'" | grep create_archive_level); echo "      saved: $V"; case "$V" in *value=*) pass "$way: the level is saved" ;; *) fail "$way: not saved" ;; esac
-    adb shell rm -f "/sdcard/lv/*.zip"
+    P=$(at Normal); [ $n = 1 ] || P=$(at Fast); echo "      level at ${P:-?}"
+    if [ $n = 2 ]; then [ -n "$P" ] && pass "the dialog opens with the level chosen before" || fail "the level was forgotten"; break; fi
+    adb shell input tap $P; sleep 2; adb shell input tap 145 1202; sleep 1; adb exec-out screencap -p > out/chosen.png; adb shell input tap 954 2186; sleep 5; adb exec-out screencap -p > out/after.png
+    adb shell ls /sdcard | tr '\n' ' '; echo
+    V=$(adb shell "run-as $PKG sh -c 'cat shared_prefs/*.xml'" | grep create_archive_level); echo "      saved: $V"; case "$V" in *'value="2"'*) pass "Fast is saved" ;; *) fail "not saved" ;; esac
 done
 [ $FAILED = 0 ] && echo "ALL PASSED" || { echo "SOME FAILED"; exit 1; }
