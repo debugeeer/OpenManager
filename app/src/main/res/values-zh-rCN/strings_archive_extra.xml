@@ -6,6 +6,10 @@
   -->
 
 <resources>
+    <!-- The arrow next to the formats of "Create archive" -->
+    <string name="om_archive_types_more">显示更多格式</string>
+    <string name="om_archive_types_fewer">收起格式</string>
+
     <string name="om_archive_split">分卷压缩</string>
     <string name="om_archive_split_off">不分卷</string>
     <string name="om_archive_split_custom">自定义…</string>

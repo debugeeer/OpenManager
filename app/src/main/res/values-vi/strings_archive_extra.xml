@@ -6,6 +6,10 @@
   -->
 
 <resources>
+    <!-- The arrow next to the formats of "Create archive" -->
+    <string name="om_archive_types_more">Hiện thêm định dạng</string>
+    <string name="om_archive_types_fewer">Ẩn bớt định dạng</string>
+
     <string name="om_archive_split">Chia thành các phần</string>
     <string name="om_archive_split_off">Không</string>
     <string name="om_archive_split_custom">Tùy chỉnh…</string>

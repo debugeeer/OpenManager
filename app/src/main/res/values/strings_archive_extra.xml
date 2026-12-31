@@ -17,6 +17,10 @@
     <string name="om_archive_type_bz2" translatable="false">.bz2</string>
     <string name="om_archive_type_lz4" translatable="false">.lz4</string>
 
+    <!-- The arrow next to the formats of "Create archive" -->
+    <string name="om_archive_types_more">Show more formats</string>
+    <string name="om_archive_types_fewer">Show fewer formats</string>
+
     <string name="om_archive_split">Split into volumes</string>
     <string name="om_archive_split_off">Off</string>
     <string name="om_archive_split_custom">Custom…</string>

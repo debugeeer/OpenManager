@@ -10,7 +10,6 @@ import android.app.Dialog
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.MotionEvent
-import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import androidx.annotation.StringRes
@@ -108,8 +107,9 @@ class CreateArchiveDialogFragment : FileNameDialogFragment() {
         // The compressors that hold one file and no names. Not a link: it is archived as a link.
         val isSingleFile = args.files.singleOrNull()?.attributesNoFollowLinks?.isRegularFile == true
         for ((id, format) in FORMATS) {
-            if (format.isSingleFile) views.typeGroup.findViewById<View>(id).isVisible = isSingleFile
+            if (format.isSingleFile) views.typeGroup.setOffered(id, isSingleFile)
         }
+        views.typeGroup.isExpanded = savedInstanceState?.getBoolean(STATE_EXPANDED) == true
         views.typeGroup.setOnCheckedChangeListener { _, _ -> updateViews() }
         updateViews()
         return dialog
@@ -214,6 +214,8 @@ class CreateArchiveDialogFragment : FileNameDialogFragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        // Without a dialog there are no views yet.
+        dialog?.let { outState.putBoolean(STATE_EXPANDED, views.typeGroup.isExpanded) }
         outState.putInt(STATE_LEVEL, selectedLevel)
         outState.putInt(STATE_VOLUME, selectedVolume)
         outState.putInt(STATE_UNIT, selectedUnit)
@@ -309,6 +311,7 @@ class CreateArchiveDialogFragment : FileNameDialogFragment() {
     }
 
     companion object {
+        private const val STATE_EXPANDED = "om_create_archive_types_expanded"
         private const val STATE_LEVEL = "om_create_archive_level"
         private const val STATE_VOLUME = "om_create_archive_volume"
         private const val STATE_UNIT = "om_create_archive_volume_unit"

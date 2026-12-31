@@ -104,6 +104,19 @@
                     android:id="@+id/mdictRadio"
                     style="@style/Widget.OpenManager.CreateArchiveType"
                     android:text="@string/file_create_archive_type_mdict" />
+
+                <!-- Always the last cell of the first row, whatever is shown below. -->
+                <ImageButton
+                    android:id="@+id/moreTypesButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/create_archive_type_background"
+                    android:contentDescription="@string/om_archive_types_more"
+                    android:minHeight="40dp"
+                    android:padding="3dp"
+                    android:scaleType="center"
+                    app:srcCompat="@drawable/ic_expand_more"
+                    app:tint="?android:textColorPrimary" />
             </me.zhanghai.android.files.filelist.CreateArchiveTypeRadioGroup>
 
             <TextView

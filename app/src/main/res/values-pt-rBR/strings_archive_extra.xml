@@ -6,6 +6,10 @@
   -->
 
 <resources>
+    <!-- The arrow next to the formats of "Create archive" -->
+    <string name="om_archive_types_more">Mostrar mais formatos</string>
+    <string name="om_archive_types_fewer">Mostrar menos formatos</string>
+
     <string name="om_archive_split">Dividir em partes</string>
     <string name="om_archive_split_off">Não</string>
     <string name="om_archive_split_custom">Personalizado…</string>
