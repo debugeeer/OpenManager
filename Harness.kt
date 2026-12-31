@@ -73,23 +73,23 @@ fun main(args: Array<String>) {
         check("old transfer $label", false) {
             share(host, p, user, password, name, false, signed) { s, _ ->
                 var t = System.nanoTime()
-                open(s, "old.bin", true).use { f -> var o = 0; while (o < data.size) { val n = minOf(chunk, data.size - o); f.write(data, o.toLong(), o, n); o += n } }
+                open(s, "old-$label.bin", true).use { f -> var o = 0; while (o < data.size) { val n = minOf(chunk, data.size - o); f.write(data, o.toLong(), o, n); o += n } }
                 println("   old $label upload ${mbps(data.size, t)}")
                 t = System.nanoTime()
-                open(s, "old.bin", false).use { f ->
+                open(s, "old-$label.bin", false).use { f ->
                     var o = 0L; var next = FileAccessor.readAsync(f, 0, 1 shl 20)
                     while (o < data.size) { val r = next.get().data; o += r.size; next = FileAccessor.readAsync(f, o, 1 shl 20) }
                     next.get()
                 }
                 println("   old $label download ${mbps(data.size, t)}")
-                s.rm("old.bin")
+                s.rm("old-$label.bin")
             }
         }
         check("new transfer $label", true) {
             share(host, p, user, password, name, true, signed) { s, maxRead ->
                 var t = System.nanoTime()
                 val buffer = ByteArray(chunk)
-                FileByteChannel(open(s, "new.bin", true), false, maxRead).use { c ->
+                FileByteChannel(open(s, "new-$label.bin", true), false, maxRead).use { c ->
                     var o = 0
                     while (o < data.size) { val n = minOf(chunk, data.size - o); System.arraycopy(data, o, buffer, 0, n); c.write(ByteBuffer.wrap(buffer, 0, n)); o += n }
                     buffer.fill(0)
@@ -97,7 +97,7 @@ fun main(args: Array<String>) {
                 println("   new $label upload ${mbps(data.size, t)}")
                 t = System.nanoTime()
                 val back = ByteBuffer.allocate(data.size + 100)
-                FileByteChannel(open(s, "new.bin", false), false, maxRead).use { c ->
+                FileByteChannel(open(s, "new-$label.bin", false), false, maxRead).use { c ->
                     while (true) { back.limit(minOf(back.position() + chunk, back.capacity())); if (c.read(back) == -1) break }
                     println("   new $label download ${mbps(data.size, t)}")
                     check(back.position() == data.size) { "size ${back.position()}" }
@@ -111,7 +111,7 @@ fun main(args: Array<String>) {
                         check(b.array().copyOf(b.position()).contentEquals(data.copyOfRange(at, at + b.position()))) { "seek $at" }
                     }
                 }
-                s.rm("new.bin")
+                s.rm("new-$label.bin")
             }
         }
     }
