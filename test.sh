@@ -50,11 +50,12 @@ for v in old new; do
     # The phone kills the process that reads the files, and Shizuku itself goes on.
     open /storage/emulated/0/Download 4; adb shell pkill -9 -f [c]om.y.om:shizuku; sleep 1; look ${v}_service_killed $D "$W"
     # It never manages to start.
-    adb shell am force-stop $PKG; adb shell 'nohup sh -c "i=0; while [ \$i -lt 900 ]; do pkill -9 -f [c]om.y.om:shizuku; sleep 0.05; i=\$((i+1)); done" >/dev/null 2>&1 &'
-    adb shell ps -A -o PID,ARGS | grep -c "[c]om.y.om:shizuku"; adb shell am start -W -n $MAIN >/dev/null 2>&1; sleep 4; open $D 22; T=$(texts); shot ${v}_never_starts; echo "      never starts: $(echo "$T" | cut -c1-420)"
+    adb shell am force-stop $PKG; adb shell am start -W -n $MAIN >/dev/null 2>&1; sleep 6
+    # Shizuku starts it with the APK of the app: without reading it, it can't.
+    A=$(adb shell pm path $PKG | head -1 | cut -d: -f2 | tr -d '\r'); adb shell su 0 chmod 600 "$A"; adb shell "head -c1 $A >/dev/null 2>&1" && echo "      the APK can still be read"
+    adb shell pkill -9 -f [c]om.y.om:shizuku; sleep 1; open $D 24; T=$(texts); shot ${v}_never_starts; echo "      never starts: $(echo "$T" | cut -c1-420)"
     case "$T" in *"No files"*) fail "${v}_never_starts looks empty" ;; *Error*|*denied*|*Shizuku*) pass "${v}_never_starts says why" ;; *) fail "${v}_never_starts" ;; esac
     [ $v = old ] && FAILED=$F
-    sleep 12
 done
 adb logcat -d | grep -E 'FATAL|AndroidRuntime|Shizuku|OMAndroidData|RemoteFileSystem' | tail -60 > out/log.txt; grep -A12 "FATAL EXCEPTION" out/log.txt | head -40
 adb logcat -d > out/full.txt
