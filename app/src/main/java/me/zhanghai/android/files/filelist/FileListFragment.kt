@@ -3720,8 +3720,27 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     override fun installApk(file: FileItem) {
-        if (ApkInstallHelper.isSplitApkBundleName(file.name) && !ApkInstallerApps.isChosen()) {
-            val hostActivity = activity as? FragmentActivity
+        val hostActivity = activity
+        if (ApkInstallerApps.isDhizukuChosen() && hostActivity != null) {
+            hostActivity.installWithDhizuku(file.path) {
+                if (!isUiAlive) return@installWithDhizuku
+                when (ApkInstallHelper.normalInstaller()) {
+                    ApkInstallHelper.Installer.ROOT -> installApkWithRoot(file)
+                    ApkInstallHelper.Installer.SHIZUKU ->
+                        OpenApkDialogFragment.installApkWithShizuku(hostActivity, file)
+                    else -> installApkWithAppOrSystem(file)
+                }
+            }
+            return
+        }
+        installApkWithAppOrSystem(file)
+    }
+
+    private fun installApkWithAppOrSystem(file: FileItem) {
+        if (ApkInstallHelper.isSplitApkBundleName(file.name) &&
+            !ApkInstallerApps.canInstall(requireContext(), file.name)) {
+            ApkInstallerApps.warnIfMissing(requireContext())
+            val hostActivity = activity
             if (hostActivity != null) {
                 hostActivity.runWithProgressDialog(
                     title = hostActivity.getString(R.string.om_split_install_title),
@@ -3746,7 +3765,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             if (path.isLinuxPath) Uri.fromFile(path.toFile()) else null
         }
         if (uri != null) {
-            startActivitySafe(ApkInstallerApps.createIntent(requireContext(), uri))
+            startActivitySafe(ApkInstallerApps.createIntent(requireContext(), uri, file.name))
         } else {
             FileJobService.installApk(path, requireContext())
         }
@@ -4959,12 +4978,23 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     fun installApkFile(file: File) {
+        val hostActivity = activity
+        if (ApkInstallerApps.isDhizukuChosen() && hostActivity != null) {
+            hostActivity.installWithDhizuku(Paths.get(file.absolutePath)) {
+                if (isUiAlive) installApkFileWithAppOrSystem(file)
+            }
+            return
+        }
+        installApkFileWithAppOrSystem(file)
+    }
+
+    private fun installApkFileWithAppOrSystem(file: File) {
         val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             Paths.get(file.absolutePath).fileProviderUri
         } else {
             Uri.fromFile(file)
         }
-        startActivitySafe(ApkInstallerApps.createIntent(requireContext(), uri))
+        startActivitySafe(ApkInstallerApps.createIntent(requireContext(), uri, file.name))
     }
 
     companion object {

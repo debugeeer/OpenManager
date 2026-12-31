@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.preference.ListPreference
 import androidx.preference.Preference
@@ -19,11 +20,13 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.SimpleItemAnimator
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.zhanghai.android.files.BuildConfig
 import me.zhanghai.android.files.R
 import me.zhanghai.android.files.filelist.ApkInstallerApps
+import me.zhanghai.android.files.filelist.DhizukuInstaller
 import me.zhanghai.android.files.file.formatBinaryFileSize
 import me.zhanghai.android.files.provider.root.DeadManProtectionManager
 import me.zhanghai.android.files.provider.root.DeadManProtectedRulesDialogFragment
@@ -45,6 +48,9 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
     private lateinit var localePreference: LocalePreference
     private val defaultVisibilityMap = LinkedHashMap<Preference, Boolean>()
     private var isUpdatingThemePreset = false
+    /** Null until Dhizuku has been asked. */
+    private var dhizukuStatus: DhizukuInstaller.Status? = null
+    private var dhizukuAuthorizeJob: Job? = null
     /** Last seen Ultra RAM state; null until the first (initial) value arrives. */
     private var lastVisualPerf: Boolean? = null
 
@@ -368,15 +374,59 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
 
     private fun setUpApkInstallerApp() {
         val preference = findPreference<ListPreference>(getString(R.string.pref_key_apk_installer_app)) ?: return
-        val apps = ApkInstallerApps.find(requireContext()).toMutableList()
-        val chosen = preference.value.orEmpty()
-        if (chosen.isNotEmpty() && apps.none { it.packageName == chosen }) {
-            // Uninstalled: still shown, so that it's clear what is set.
-            apps += ApkInstallerApps.App(chosen, "", chosen)
+        showApkInstallers(preference)
+        preference.setOnPreferenceChangeListener { _, newValue ->
+            if (newValue == ApkInstallerApps.DHIZUKU) {
+                authorizeDhizuku(preference)
+            }
+            true
         }
-        preference.entries =
-            (listOf(getString(R.string.settings_apk_installer_app_default)) + apps.map { it.label }).toTypedArray()
-        preference.entryValues = (listOf("") + apps.map { it.packageName }).toTypedArray()
+    }
+
+    /** Asks in Dhizuku for the authorization, and tells why it can't be used if it can't. */
+    private fun authorizeDhizuku(preference: ListPreference) {
+        if (dhizukuAuthorizeJob?.isActive == true) return
+        val context = requireContext().applicationContext
+        dhizukuAuthorizeJob = lifecycleScope.launch {
+            val status = DhizukuInstaller.authorize(context)
+            if (!isUiAlive) return@launch
+            dhizukuStatus = status
+            showApkInstallers(preference)
+            if (status != DhizukuInstaller.Status.READY) {
+                showToast(DhizukuInstaller.describe(context, status), Toast.LENGTH_LONG)
+            }
+        }
+    }
+
+    private fun refreshDhizukuStatus() {
+        val preference = findPreference<ListPreference>(getString(R.string.pref_key_apk_installer_app)) ?: return
+        val context = requireContext().applicationContext
+        lifecycleScope.launch {
+            val status = withContext(Dispatchers.IO) { DhizukuInstaller.status(context) }
+            // The answer of the person comes after returning from Dhizuku to this screen.
+            if (!isUiAlive || dhizukuAuthorizeJob?.isActive == true) return@launch
+            dhizukuStatus = status
+            showApkInstallers(preference)
+        }
+    }
+
+    private fun showApkInstallers(preference: ListPreference) {
+        val context = requireContext()
+        val apps = ApkInstallerApps.find(context).toMutableList()
+        val chosen = preference.value.orEmpty()
+        if (chosen.isNotEmpty() && chosen != ApkInstallerApps.DHIZUKU &&
+            apps.none { it.packageName == chosen }) {
+            // Uninstalled: still shown, so that it's clear what is set.
+            apps += ApkInstallerApps.App(chosen, chosen)
+        }
+        val dhizuku = dhizukuStatus?.let { DhizukuInstaller.describe(context, it) } ?: "Dhizuku"
+        preference.entries = (
+            listOf(getString(R.string.settings_apk_installer_app_default), dhizuku) + apps.map { it.label }
+        ).toTypedArray<CharSequence>()
+        preference.entryValues =
+            (listOf("", ApkInstallerApps.DHIZUKU) + apps.map { it.packageName }).toTypedArray<CharSequence>()
+        // Setting it again shows the new name of the chosen one.
+        preference.summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
     }
 
     /**
@@ -819,6 +869,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         findPreference<SuperuserStatusPreference>("key_superuser_status")?.refresh()
         findPreference<AppearancePerformanceHubPreference>("key_appearance_performance_hub")?.refreshState()
         refreshUpdateCheckSummary()
+        refreshDhizukuStatus()
         refreshPluginSummaries()
         findPreference<PathPreference>(getString(R.string.pref_key_file_list_default_directory))?.refresh()
         findPreference<PathPreference>(getString(R.string.pref_key_file_list_default_directory_right))?.refresh()

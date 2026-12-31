@@ -633,25 +633,6 @@ class OpenApkDialogFragment : AppCompatDialogFragment() {
         }
     }
 
-    private fun installApkWithShizuku(hostActivity: FragmentActivity, file: FileItem) {
-        hostActivity.runWithProgressDialog(
-            title = hostActivity.getString(R.string.om_apk_shizuku_installing_title),
-            initialMessage = hostActivity.getString(R.string.om_apk_shizuku_installing_msg)
-        ) {
-            val (success, message) = ApkInstallHelper.installWithShizuku(hostActivity, file)
-            if (!hostActivity.isUiAlive) return@runWithProgressDialog
-            if (success) {
-                Toast.makeText(hostActivity, message, Toast.LENGTH_LONG).show()
-            } else {
-                hostActivity.showSafeDialog {
-                    setTitle(R.string.om_apk_shizuku_install_failed)
-                    setMessage(message)
-                    setPositiveButton(android.R.string.ok, null)
-                }
-            }
-        }
-    }
-
     private fun decompileApkToJava(file: FileItem) {
         val hostActivity = activity ?: return
         ApktoolHelper.decompileJava(hostActivity, file.path) { targetDir ->
@@ -879,6 +860,25 @@ class OpenApkDialogFragment : AppCompatDialogFragment() {
     companion object {
         internal fun isVersionDowngrade(apkVersionCode: Long, installedVersionCode: Long?): Boolean =
             installedVersionCode != null && apkVersionCode < installedVersionCode
+
+        fun installApkWithShizuku(hostActivity: FragmentActivity, file: FileItem) {
+            hostActivity.runWithProgressDialog(
+                title = hostActivity.getString(R.string.om_apk_shizuku_installing_title),
+                initialMessage = hostActivity.getString(R.string.om_apk_shizuku_installing_msg)
+            ) {
+                val (success, message) = ApkInstallHelper.installWithShizuku(hostActivity, file)
+                if (!hostActivity.isUiAlive) return@runWithProgressDialog
+                if (success) {
+                    Toast.makeText(hostActivity, message, Toast.LENGTH_LONG).show()
+                } else {
+                    hostActivity.showSafeDialog {
+                        setTitle(R.string.om_apk_shizuku_install_failed)
+                        setMessage(message)
+                        setPositiveButton(android.R.string.ok, null)
+                    }
+                }
+            }
+        }
 
         fun show(file: FileItem, fragment: Fragment) {
             OpenApkDialogFragment().putArgs(Args(file)).show(fragment)

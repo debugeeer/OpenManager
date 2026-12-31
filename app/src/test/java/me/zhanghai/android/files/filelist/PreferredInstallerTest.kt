@@ -6,7 +6,10 @@
 package me.zhanghai.android.files.filelist
 
 import me.zhanghai.android.files.filelist.ApkInstallHelper.Installer
+import me.zhanghai.android.files.filelist.DhizukuInstaller.Status
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PreferredInstallerTest {
@@ -33,5 +36,50 @@ class PreferredInstallerTest {
     fun anAppChosenInSettingsGoesFirst() {
         assertEquals(Installer.APP, ApkInstallHelper.chooseInstaller(true, true, true, true, true))
         assertEquals(Installer.APP, ApkInstallHelper.chooseInstaller(false, false, false, false, true))
+    }
+
+    @Test
+    fun dhizukuGoesFirstOnlyWhenChosen() {
+        assertEquals(Installer.DHIZUKU, ApkInstallHelper.chooseInstaller(true, true, true, true, false, true))
+        assertEquals(Installer.DHIZUKU, ApkInstallHelper.chooseInstaller(false, false, false, false, false, true))
+        assertEquals(Installer.SYSTEM, ApkInstallHelper.chooseInstaller(false, false, false, false, false, false))
+    }
+
+    @Test
+    fun theStatusOfDhizukuSaysWhatIsMissing() {
+        fun check(expected: Status, isInstalled: Boolean, isOwner: Boolean, isAuthorized: Boolean?) =
+            assertEquals(expected, DhizukuInstaller.statusOf(isInstalled, isOwner, isAuthorized))
+        check(Status.NOT_INSTALLED, isInstalled = false, isOwner = false, isAuthorized = null)
+        check(Status.NOT_ACTIVE, isInstalled = true, isOwner = false, isAuthorized = null)
+        check(Status.NOT_RESPONDING, isInstalled = true, isOwner = true, isAuthorized = null)
+        check(Status.NOT_AUTHORIZED, isInstalled = true, isOwner = true, isAuthorized = false)
+        check(Status.READY, isInstalled = true, isOwner = true, isAuthorized = true)
+        // Another app that does the work of Dhizuku.
+        check(Status.READY, isInstalled = false, isOwner = false, isAuthorized = true)
+    }
+
+    @Test
+    fun theNormalInstallerFollowsByItselfUnlessItWouldFailToo() {
+        fun isFailureOfApk(status: Int, message: String) = DhizukuInstaller.isFailureOfApk(
+            SplitApkInstallReceiver.classifyPackageInstallerFailure(status, message)
+        )
+        // The values of PackageInstaller.STATUS_FAILURE_*.
+        assertTrue(isFailureOfApk(5, "INSTALL_FAILED_UPDATE_INCOMPATIBLE: signatures do not match"))
+        assertTrue(isFailureOfApk(4, "INSTALL_FAILED_VERSION_DOWNGRADE: Downgrade detected"))
+        assertTrue(isFailureOfApk(6, "INSTALL_FAILED_INSUFFICIENT_STORAGE"))
+        assertFalse(isFailureOfApk(2, "INSTALL_FAILED_VERIFICATION_FAILURE"))
+        assertFalse(isFailureOfApk(1, "INSTALL_FAILED_INTERNAL_ERROR"))
+    }
+
+    @Test
+    fun bundlesAreNotGivenAsAnApkToTheInstallerOfTheSystem() {
+        val apk = "application/vnd.android.package-archive"
+        val system = "com.google.android.packageinstaller"
+        assertEquals(listOf(apk), ApkInstallerApps.mimeTypes("a.apk", system))
+        assertEquals(listOf(apk), ApkInstallerApps.mimeTypes("a.apk", "com.example.installer"))
+        for (name in listOf("a.apks", "a.XAPK", "a.apkm")) {
+            assertFalse(apk in ApkInstallerApps.mimeTypes(name, system))
+            assertEquals(apk, ApkInstallerApps.mimeTypes(name, "com.example.installer").last())
+        }
     }
 }

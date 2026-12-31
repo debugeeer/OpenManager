@@ -2012,7 +2012,7 @@ class InstallApkJob(private val file: Path) : FileJob() {
                 // PackageInstaller only supports file URI before N.
                 Uri.fromFile(file.toFile())
             }
-            ApkInstallerApps.createIntent(service, uri)
+            ApkInstallerApps.createIntent(service, uri, file.fileName.toString())
         }
     }
 }

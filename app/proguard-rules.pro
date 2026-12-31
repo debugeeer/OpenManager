@@ -107,6 +107,8 @@
 -keep class com.hierynomus.smbj.share.ShareAccessor { *; }
 -keep class net.schmizz.sshj.sftp.RemoteFileAccessor { *; }
 -keep class rikka.shizuku.ShizukuProcessFactory { *; }
+# Dhizuku calls these back from its own process.
+-keep class com.rosan.dhizuku.aidl.** { *; }
 # Reverse-engineering libraries: reflection, templates and classes named in strings.
 -keep class com.reandroid.** { *; }
 -keep class com.android.tools.smali.** { *; }

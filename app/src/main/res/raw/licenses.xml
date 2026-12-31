@@ -155,6 +155,13 @@
     </notice>
 
     <notice>
+        <name>Dhizuku-API</name>
+        <url>https://github.com/iamr0s/Dhizuku-API</url>
+        <copyright>Copyright 2024 iamr0s</copyright>
+        <license>MIT License</license>
+    </notice>
+
+    <notice>
         <name>jcifs-ng</name>
         <url>https://github.com/AgNO3/jcifs-ng</url>
         <copyright>Copyright 2016 AgNO3 Gmbh &amp; Co. KG</copyright>

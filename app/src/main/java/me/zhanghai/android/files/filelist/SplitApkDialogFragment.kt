@@ -133,7 +133,8 @@ class SplitApkDialogFragment : AppCompatDialogFragment() {
                 installer == ApkInstallHelper.Installer.ROOT && parentListener != null -> {
                     parentListener.installApkWithRoot(file)
                 }
-                installer == ApkInstallHelper.Installer.APP && parentListener != null -> {
+                (installer == ApkInstallHelper.Installer.APP || installer == ApkInstallHelper.Installer.DHIZUKU) &&
+                    parentListener != null -> {
                     parentListener.installApk(file)
                 }
                 installer == ApkInstallHelper.Installer.SHIZUKU && hostActivity != null -> {

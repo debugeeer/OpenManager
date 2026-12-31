@@ -200,18 +200,25 @@ object ApkInstallHelper {
         return ShizukuManager.ready()
     }
 
-    enum class Installer { SHIZUKU, ROOT, SYSTEM, APP }
+    enum class Installer { SHIZUKU, ROOT, SYSTEM, APP, DHIZUKU }
 
     /** What installs an APK when the person does not say with what, as Settings describes it. */
     fun preferredInstaller(): Installer = chooseInstaller(
         isShizukuAvailable(), isRootAvailable(),
         me.zhanghai.android.files.settings.Settings.USE_SHIZUKU_INSTALL.valueCompat,
         me.zhanghai.android.files.settings.Settings.USE_ROOT_INSTALL.valueCompat,
-        ApkInstallerApps.isChosen()
+        ApkInstallerApps.isAppChosen(), ApkInstallerApps.isDhizukuChosen()
+    )
+
+    /** What goes on when Dhizuku can't: as if nothing had been chosen in Settings. */
+    fun normalInstaller(): Installer = chooseInstaller(
+        isShizukuAvailable(), isRootAvailable(),
+        me.zhanghai.android.files.settings.Settings.USE_SHIZUKU_INSTALL.valueCompat,
+        me.zhanghai.android.files.settings.Settings.USE_ROOT_INSTALL.valueCompat
     )
 
     /**
-     * The app chosen in Settings; without one, Shizuku, then root, then the system: turning on only
+     * Dhizuku or the app chosen in Settings; without them, Shizuku, then root, then the system: turning on only
      * one of them in Settings puts it first.
      */
     internal fun chooseInstaller(
@@ -219,8 +226,10 @@ object ApkInstallHelper {
         hasRoot: Boolean,
         prefersShizuku: Boolean,
         prefersRoot: Boolean,
-        hasChosenApp: Boolean = false
+        hasChosenApp: Boolean = false,
+        hasChosenDhizuku: Boolean = false
     ): Installer = when {
+        hasChosenDhizuku -> Installer.DHIZUKU
         hasChosenApp -> Installer.APP
         hasRoot && prefersRoot && !prefersShizuku -> Installer.ROOT
         hasShizuku -> Installer.SHIZUKU

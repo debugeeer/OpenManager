@@ -565,6 +565,8 @@ dependencies {
     def shizuku_version = '13.1.5'
     implementation "dev.rikka.shizuku:api:$shizuku_version"
     implementation "dev.rikka.shizuku:provider:$shizuku_version"
+    // Installs APKs as the device owner (Settings > Install APKs with > Dhizuku).
+    implementation 'io.github.iamr0s:Dhizuku-API:2.9.0'
     implementation ('eu.agno3.jcifs:jcifs-ng:2.1.10') {
         exclude group: 'org.bouncycastle', module: 'bcprov-jdk18on'
     }
