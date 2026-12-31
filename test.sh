@@ -48,10 +48,10 @@ for v in old new; do
     if [ $SHELL_CAN = 1 ] && [ $v = new ]; then case "$T" in *"reads files through Shizuku"*) pass "diagnosis reads files" ;; *) fail "diagnosis" ;; esac; fi
     adb shell input keyevent BACK
     # The phone kills the process that reads the files, and Shizuku itself goes on.
-    open /storage/emulated/0/Download 4; adb shell pkill -9 -f $PKG:shizuku; sleep 1; look ${v}_service_killed $D "$W"
+    open /storage/emulated/0/Download 4; adb shell pkill -9 -f [c]om.y.om:shizuku; sleep 1; look ${v}_service_killed $D "$W"
     # It never manages to start.
-    adb shell am force-stop $PKG; adb shell 'nohup sh -c "i=0; while [ \$i -lt 900 ]; do pkill -9 -f com.y.om:shizuku; sleep 0.05; i=\$((i+1)); done" >/dev/null 2>&1 &'
-    adb shell am start -W -n $MAIN >/dev/null 2>&1; sleep 4; open $D 22; T=$(texts); shot ${v}_never_starts; echo "      never starts: $(echo "$T" | cut -c1-420)"
+    adb shell am force-stop $PKG; adb shell 'nohup sh -c "i=0; while [ \$i -lt 900 ]; do pkill -9 -f [c]om.y.om:shizuku; sleep 0.05; i=\$((i+1)); done" >/dev/null 2>&1 &'
+    adb shell ps -A -o PID,ARGS | grep -c "[c]om.y.om:shizuku"; adb shell am start -W -n $MAIN >/dev/null 2>&1; sleep 4; open $D 22; T=$(texts); shot ${v}_never_starts; echo "      never starts: $(echo "$T" | cut -c1-420)"
     case "$T" in *"No files"*) fail "${v}_never_starts looks empty" ;; *Error*|*denied*|*Shizuku*) pass "${v}_never_starts says why" ;; *) fail "${v}_never_starts" ;; esac
     [ $v = old ] && FAILED=$F
     sleep 12

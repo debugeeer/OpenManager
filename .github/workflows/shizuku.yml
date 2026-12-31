@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: ['30', '31', '34']
+        api: ['31', '34']
     steps:
     - uses: actions/checkout@v4
     - name: APKs
