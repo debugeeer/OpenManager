@@ -1,0 +1,56 @@
+name: SMB against real servers
+on:
+  push:
+    branches: ['ci/smb']
+permissions:
+  contents: read
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+    - uses: actions/checkout@v4
+    - run: bash libs.sh
+    - name: Share a folder
+      run: |
+        sw_vers
+        sudo sysadminctl -addUser smbtest -password 'Test1234!' 2>&1 | tail -2
+        sudo pwpolicy -u smbtest -sethashtypes SMB-NT on || true
+        sudo dscl . -passwd /Users/smbtest 'Test1234!'
+        sudo mkdir -p /Users/Shared/smbdir; sudo chmod 777 /Users/Shared/smbdir
+        sudo sharing -a /Users/Shared/smbdir -S omshare
+        sudo launchctl enable system/com.apple.smbd
+        sudo launchctl bootstrap system /System/Library/LaunchDaemons/com.apple.smbd.plist || sudo launchctl kickstart -k system/com.apple.smbd || true
+        sleep 5; sharing -l; nc -z -w 3 127.0.0.1 445 && echo port open
+        smbutil view '//smbtest:Test1234!@127.0.0.1' || true
+    - name: Test
+      run: bash run.sh 127.0.0.1 445 smbtest 'Test1234!' omshare 64
+    - if: failure()
+      run: sudo log show --last 4m --predicate 'process == "smbd" OR process == "digest-service" OR process CONTAINS "gss" OR subsystem CONTAINS "ntlm"' --style compact | tail -80
+  samba:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - {name: lan, delay: 2ms, signing: auto}
+        - {name: wifi, delay: 6ms, signing: auto}
+        - {name: signed, delay: 2ms, signing: mandatory}
+    name: samba ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+    - run: bash libs.sh
+    - run: |
+        sudo apt-get update -qq; sudo apt-get install -y -qq samba >/dev/null
+        sudo useradd -M smbtest; printf 'Test1234!\nTest1234!\n' | sudo smbpasswd -s -a smbtest
+        mkdir -p /tmp/smbdir; chmod 777 /tmp/smbdir
+        printf '[global]\nserver signing = ${{ matrix.signing }}\nmap to guest = never\n[omshare]\npath=/tmp/smbdir\nread only=no\nforce user=root\n' | sudo tee /etc/samba/smb.conf
+        sudo systemctl restart smbd; sleep 1
+        sudo tc qdisc add dev lo root netem delay ${{ matrix.delay }}
+        ping -c 2 127.0.0.1 | tail -1
+        bash run.sh 127.0.0.1 445 smbtest 'Test1234!' omshare 96
