@@ -1,18 +1,23 @@
-name: Permissions tab
+name: Create dialogs and icons
 on:
   push:
-    branches: ['ci/perm']
+    branches: ['ci/dialogs']
 permissions:
   contents: read
   actions: read
 jobs:
   perm:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        api: ['29']
+        include:
+        - {api: '29', part: dialogs}
+        - {api: '34', part: dialogs}
+        - {api: '29', part: icons}
+    env:
+      PART: ${{ matrix.part }}
     steps:
     - uses: actions/checkout@v4
     - name: APKs
@@ -20,7 +25,7 @@ jobs:
         GH_TOKEN: ${{ github.token }}
       run: |
         mkdir -p apks new
-        gh release download v3.8.36 -R uamo11/OpenManager -p '*-debug.apk' -O apks/old.apk
+        for i in $(seq 1 120); do gh api "repos/uamo11/OpenManager/actions/runs/$(cat run.txt)/artifacts" -q '.artifacts[].name' | grep -q debug.apk && break; sleep 15; done
         gh run download "$(cat run.txt)" -R uamo11/OpenManager -n OpenManager-debug.apk -D new
         cp "$(find new -name '*debug*.apk' | head -1)" apks/new.apk; ls -l apks
     - run: |
@@ -42,6 +47,6 @@ jobs:
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: perm-${{ matrix.api }}
+        name: ${{ matrix.part }}-${{ matrix.api }}
         path: out/
         retention-days: 3
