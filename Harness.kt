@@ -63,7 +63,7 @@ fun main(args: Array<String>) {
     check("fixed sign-in", true) { share(host, p, user, password, name, true, false) { s, _ -> s.list("").size } }
     check("fixed sign-in, upper case user", true) { share(host, p, user.uppercase(), password, name, true, false) { s, _ -> s.list("").size } }
     check("wrong password is refused", true) {
-        val refused = try { share(host, p, user, password + "x", name, true, false) { _, _ -> }; false } catch (e: Exception) { println("   $e"); true }
+        val refused = try { share(host, p, user, password + "x", name, true, false) { _, _ -> }; false } catch (e: com.hierynomus.mssmb2.SMBApiException) { println("   $e"); e.status == com.hierynomus.mserref.NtStatus.STATUS_LOGON_FAILURE }
         check(refused)
     }
     val data = ByteArray(args.getOrElse(5) { "96" }.toInt() * 1_000_000 + 12345).also { Random(1).nextBytes(it) }
