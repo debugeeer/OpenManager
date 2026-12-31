@@ -1,7 +1,7 @@
-name: Create dialogs and icons
+name: Dhizuku
 on:
   push:
-    branches: ['ci/dialogs']
+    branches: ['ci/dhizuku']
 permissions:
   contents: read
   actions: read
@@ -13,9 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        - {api: '29', part: dialogs}
-        - {api: '34', part: dialogs}
-        - {api: '29', part: icons}
+        - {api: '29', part: dhizuku}
+        - {api: '34', part: dhizuku}
+        - {api: '36', part: dhizuku}
     env:
       PART: ${{ matrix.part }}
     steps:
