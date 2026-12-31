@@ -37,14 +37,36 @@ def gear_path(cx, cy, r_out, r_in, teeth, hole):
         a = (k / (teeth * 4.0)) * 2 * math.pi - math.pi / 2
         r = r_out if k % 4 in (1, 2) else r_in
         pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-    d = poly(pts)
-    return d + " " + circle(cx, cy, hole).replace("A%s,%s 0 1 0" % (f(hole), f(hole)), "A%s,%s 0 1 1" % (f(hole), f(hole)))
+    # The teeth go clockwise and circle() the other way round, so the middle is a hole.
+    return poly(pts) + " " + circle(cx, cy, hole)
 
 
 FOLDER = ("M3.6,4.2 H8.8 C9.2,4.2 9.6,4.35 9.9,4.65 L11.5,6.2 H20.4 A1.6,1.6 0 0 1 22.0,7.8 V18.4 "
           "A1.6,1.6 0 0 1 20.4,20.0 H3.6 A1.6,1.6 0 0 1 2.0,18.4 V5.8 A1.6,1.6 0 0 1 3.6,4.2 Z")
 
 ROBOT_HEAD = "M5.2,13.4 A6.8,6.4 0 0 1 18.8,13.4 Z"
+
+# A puzzle piece (knobs on top and right, a socket on the left) with a drop of paint: plugins and themes.
+PUZZLE = ("M5.2,7.4 H8.6 C8.9,7.4 9.0,7.1 8.8,6.8 A2.6,2.6 0 1 1 13.2,6.8 C13.0,7.1 13.1,7.4 13.4,7.4 H15.8 "
+          "A1.6,1.6 0 0 1 17.4,9.0 V11.4 C17.4,11.7 17.7,11.8 18.0,11.6 A2.6,2.6 0 1 1 18.0,16.0 "
+          "C17.7,15.8 17.4,15.9 17.4,16.2 V19.8 A1.6,1.6 0 0 1 15.8,21.4 H5.2 A1.6,1.6 0 0 1 3.6,19.8 V16.6 "
+          "C3.6,16.2 3.9,16.0 4.2,16.2 A2.4,2.4 0 1 0 4.2,12.0 C3.9,12.2 3.6,12.0 3.6,11.6 V9.0 A1.6,1.6 0 0 1 5.2,7.4 Z")
+DROP = "M12.6,10.6 C14.1,12.6 15.1,13.9 15.1,15.4 A2.5,2.5 0 0 1 10.1,15.4 C10.1,13.9 11.1,12.6 12.6,10.6 Z"
+
+
+def star(cx, cy, r, inner=0.45):
+    pts = []
+    for k in range(10):
+        a = -math.pi / 2 + k * math.pi / 5
+        q = r if k % 2 == 0 else r * inner
+        pts.append((cx + q * math.cos(a), cy + q * math.sin(a)))
+    return poly(pts)
+
+
+def rays(cx, cy, r1, r2):
+    """The eight rays of a sun."""
+    return " ".join(poly([(cx + r * math.cos(k * math.pi / 4), cy + r * math.sin(k * math.pi / 4)) for r in (r1, r2)],
+                         False) for k in range(8))
 
 # name: (color, layers)
 ICONS = {
@@ -136,6 +158,64 @@ ICONS = {
         L("mark", poly([(9.6, 10.4), (10.0, 18.6)], False), width=1.2),
         L("mark", poly([(12.0, 10.4), (12.0, 18.6)], False), width=1.2),
         L("mark", poly([(14.4, 10.4), (14.0, 18.6)], False), width=1.2),
+    ]),
+    "store": ("#8B5CF6", [
+        L("body", PUZZLE),
+        L("mark", DROP),
+    ]),
+    # The rows the user adds: cards, folders, servers, bookmarks and recent folders
+    "sdcard": ("#AB47BC", [
+        L("body", "M7.4,2.2 H14.4 A1.6,1.6 0 0 1 16.0,3.8 V7.2 L18.6,9.8 V20.2 A1.6,1.6 0 0 1 17.0,21.8 H7.4 "
+                  "A1.6,1.6 0 0 1 5.8,20.2 V3.8 A1.6,1.6 0 0 1 7.4,2.2 Z"),
+        L("mark", rrect(7.7, 4.0, 8.9, 7.4, 0.4)),
+        L("mark", rrect(10.3, 4.0, 11.5, 7.4, 0.4)),
+        L("mark", rrect(12.9, 4.0, 14.1, 7.4, 0.4)),
+        L("inner", rrect(7.8, 12.6, 16.6, 19.6, 0.9)),
+        L("line", poly([(9.8, 16.1), (14.6, 16.1)], False), color="#C58AD1", width=1.2),
+    ]),
+    "folder": ("#F2A32B", [
+        L("body", FOLDER),
+        L("mark", poly([(5.0, 9.8), (19.0, 9.8)], False), width=1.2),
+    ]),
+    "server": ("#2D9CDB", [
+        L("body", "M9.8,16.0 H14.2 L14.8,20.0 H9.2 Z"),
+        L("body", rrect(6.8, 19.2, 17.2, 21.4, 0.9)),
+        L("body", rrect(2.2, 2.8, 21.8, 16.8, 2.2)),
+        L("glass", rrect(4.0, 4.6, 20.0, 15.0, 0.9)),
+        L("mark", "M9.0,6.8 H11.0 L12.2,8.0 H15.0 A0.9,0.9 0 0 1 15.9,8.9 V12.0 A0.9,0.9 0 0 1 15.0,12.9 H9.0 "
+                  "A0.9,0.9 0 0 1 8.1,12.0 V7.7 A0.9,0.9 0 0 1 9.0,6.8 Z"),
+    ]),
+    "bookmark": ("#E0447A", [
+        L("body", "M7.4,2.4 H16.6 A1.8,1.8 0 0 1 18.4,4.2 V20.3 C18.4,21.2 17.4,21.7 16.7,21.1 L12.0,17.3 L7.3,21.1 "
+                  "C6.6,21.7 5.6,21.2 5.6,20.3 V4.2 A1.8,1.8 0 0 1 7.4,2.4 Z"),
+        L("mark", star(12, 9.6, 3.9)),
+    ]),
+    "history": ("#5C6BC0", [
+        L("body", circle(12, 12, 9.6)),
+        L("inner", circle(12, 12, 6.9)),
+        L("line", poly([(12.0, 7.6), (12.0, 12.2), (15.0, 14.0)], False), color="#3A4694", width=1.6),
+    ]),
+    # The buttons at the top and at the bottom of the side bar
+    "bar_about": ("#3B82F6", [
+        L("body", circle(12, 12, 9.4)),
+        L("mark", circle(12, 7.5, 1.35)),
+        L("mark", rrect(10.8, 10.4, 13.2, 17.4, 1.1)),
+    ]),
+    "bar_exit": ("#E5533D", [
+        L("body", "M12.6,2.8 H5.4 A2.2,2.2 0 0 0 3.2,5.0 V19.0 A2.2,2.2 0 0 0 5.4,21.2 H12.6 V18.2 H6.4 V5.8 H12.6 Z",
+          color="#78879C"),
+        L("body", "M9.0,10.4 H15.2 V7.0 L21.4,12.0 L15.2,17.0 V13.6 H9.0 Z"),
+    ]),
+    "bar_settings": ("#78879C", [
+        L("body", gear_path(12, 12, 9.8, 7.5, 8, 3.3)),
+    ]),
+    "bar_night": ("#6C7BE0", [
+        L("body", "M20.6,14.2 A9.2,9.2 0 1 1 9.8,3.4 A8.0,8.0 0 0 0 20.6,14.2 Z"),
+        L("body", star(17.6, 6.4, 3.0), color="#F2B01E"),
+    ]),
+    "bar_light": ("#F2A51E", [
+        L("line", rays(12, 12, 8.0, 10.2), width=2.0),
+        L("body", circle(12, 12, 5.4)),
     ]),
     # Bottom bar
     "bar_back": ("#3B82F6", [

@@ -13,6 +13,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_icon_styles as g  # noqa: E402
+from gen_ui_icons import DROP, PUZZLE, gear_path, rays, star  # noqa: E402
 
 PRIMARY = "@color/om_ui_simple_primary"
 SECONDARY = "@color/om_ui_simple_secondary"
@@ -203,6 +204,70 @@ def build():
         stroke_fill(home_body, SURFACE, BAR_FG, 1.65),
         g.stroke("M2.8,11.4 L12.0,3.4 L21.2,11.4", AMBER, 2.1),
         g.fill(g.rrect(9.9, 14.4, 14.1, 20.6, 1.0), AMBER),
+    ]
+
+    # 18. Plugins and themes: a puzzle piece with a drop of paint.
+    icons["uisimple_store"] = [
+        stroke_fill(PUZZLE, SURFACE, PRIMARY, 1.25),
+        g.fill(DROP, ROSE),
+    ]
+
+    # 19-23. The rows the user adds: a microSD card, a folder, a computer that shares, a bookmark, a clock.
+    micro_sd = ("M7.4,2.4 H14.2 A1.5,1.5 0 0 1 15.7,3.9 V7.2 L18.4,9.9 V20.1 A1.5,1.5 0 0 1 16.9,21.6 H7.4 "
+                "A1.5,1.5 0 0 1 5.9,20.1 V3.9 A1.5,1.5 0 0 1 7.4,2.4 Z")
+    icons["uisimple_sdcard"] = [
+        stroke_fill(micro_sd, SURFACE, PRIMARY, 1.25),
+        g.fill(g.rrect(7.8, 4.3, 9.1, 7.7, 0.4), AMBER),
+        g.fill(g.rrect(10.2, 4.3, 11.5, 7.7, 0.4), AMBER),
+        g.fill(g.rrect(12.6, 4.3, 13.9, 7.7, 0.4), AMBER),
+        stroke_fill(g.rrect(7.9, 12.4, 16.4, 19.4, 0.9), DETAIL, SECONDARY, 0.8),
+        g.fill(g.rrect(9.6, 15.2, 14.7, 16.6, 0.5), AMBER),
+    ]
+    icons["uisimple_folder"] = [
+        g.fill(folder_back, SECONDARY),
+        g.fill(g.rrect(4.4, 6.8, 19.6, 9.8, 0.6), DETAIL),
+        stroke_fill(folder_front, SURFACE, PRIMARY, 1.2),
+        g.fill(g.rrect(4.8, 15.9, 11.4, 17.3, 0.6), AMBER),
+    ]
+    icons["uisimple_server"] = [
+        g.stroke("M12.0,16.6 V20.4", SECONDARY, 2.4),
+        g.stroke("M7.6,20.7 H16.4", PRIMARY, 1.6),
+        stroke_fill(g.rrect(2.4, 3.2, 21.6, 16.6, 2.0), "#141922", PRIMARY, 1.25),
+        g.fill("M8.9,6.6 H11.0 L12.2,7.8 H15.1 A0.9,0.9 0 0 1 16.0,8.7 V12.3 A0.9,0.9 0 0 1 15.1,13.2 H8.9 "
+               "A0.9,0.9 0 0 1 8.0,12.3 V7.5 A0.9,0.9 0 0 1 8.9,6.6 Z", CYAN),
+    ]
+    icons["uisimple_bookmark"] = [
+        stroke_fill("M7.4,2.8 H16.6 A1.6,1.6 0 0 1 18.2,4.4 V20.9 L12.0,16.7 L5.8,20.9 V4.4 A1.6,1.6 0 0 1 7.4,2.8 Z",
+                    SURFACE, PRIMARY, 1.25),
+        g.fill(star(12, 9.6, 3.9), ROSE),
+    ]
+    icons["uisimple_history"] = [
+        stroke_fill(g.circle(12, 12, 9.2), SURFACE, PRIMARY, 1.25),
+        g.stroke("M12.0,4.9 V5.7 M12.0,18.3 V19.1 M4.9,12.0 H5.7 M18.3,12.0 H19.1", SECONDARY, 1.2),
+        g.stroke("M12.0,7.6 V12.2 L15.2,14.1", TEAL, 1.9),
+    ]
+
+    # 24-28. The buttons at the top and at the bottom of the side bar (28dp).
+    icons["uisimple_bar_about"] = [
+        stroke_fill(g.circle(12, 12, 9.0), SURFACE, BAR_FG, 1.65),
+        g.fill(g.circle(12, 7.7, 1.3), BLUE),
+        g.stroke("M12.0,11.4 V16.4", BLUE, 2.2),
+    ]
+    icons["uisimple_bar_exit"] = [
+        g.stroke("M12.0,3.8 H6.2 A2.0,2.0 0 0 0 4.2,5.8 V18.2 A2.0,2.0 0 0 0 6.2,20.2 H12.0", BAR_FG, 2.1),
+        g.stroke("M9.6,12.0 H20.0 M15.8,7.6 L20.2,12.0 L15.8,16.4", CORAL, 2.1),
+    ]
+    icons["uisimple_bar_settings"] = [
+        stroke_fill(gear_path(12, 12, 9.5, 7.2, 8, 3.2), SURFACE, BAR_FG, 1.5),
+        g.fill(g.circle(12, 12, 1.6), BLUE),
+    ]
+    icons["uisimple_bar_night"] = [
+        stroke_fill("M20.2,14.4 A8.8,8.8 0 1 1 9.6,3.8 A7.7,7.7 0 0 0 20.2,14.4 Z", SURFACE, BAR_FG, 1.65),
+        g.fill(star(17.6, 6.4, 3.0), AMBER),
+    ]
+    icons["uisimple_bar_light"] = [
+        g.stroke(rays(12, 12, 8.0, 10.0), AMBER, 1.9),
+        stroke_fill(g.circle(12, 12, 4.8), SURFACE, BAR_FG, 1.65),
     ]
 
     return icons

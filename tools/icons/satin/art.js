@@ -69,12 +69,35 @@ const plate=[p(tile,L(18,8,76,88,[0,'#5B6375'],[.45,'#424959'],[1,'#2A2F3B'])),p
  p(tileIn,null,{stroke:L(20,8,60,88,[0,'#D3DBEA',.8],[.35,'#9AA5BC',.22],[1,'#8D98B0',.34]),sw:1.8})];
 const onTile=(n,c,s=52,w='fill')=>{const g=ph(n,w,s,48,48);return [...plate,...shadow(g,'#0C0F15',.6),p(g.d,grad(C[c],48,48,s),g.o)]};
 C.rose=['#F6D2C6','#C98072'];
-const ui={tile:plate,root:onTile('tree-structure','rose'),internal:onTile('device-mobile','sky'),downloads:onTile('download-simple','mint',52,'bold'),androiddata:onTile('android-logo','green',50),
+// Drawn here, on a 24 grid: the puzzle piece of the plugins and themes, a microSD card, a folder, a computer and a bookmark.
+const mine=(d,s=2.55,cx=12,cy=12)=>({d,o:{s,tx:48-cx*s,ty:48-cy*s}});
+const PUZZLE='M5.2 7.4H8.6C8.9 7.4 9 7.1 8.8 6.8A2.6 2.6 0 1 1 13.2 6.8C13 7.1 13.1 7.4 13.4 7.4H15.8A1.6 1.6 0 0 1 17.4 9V11.4C17.4 11.7 17.7 11.8 18 11.6A2.6 2.6 0 1 1 18 16C17.7 15.8 17.4 15.9 17.4 16.2V19.8A1.6 1.6 0 0 1 15.8 21.4H5.2A1.6 1.6 0 0 1 3.6 19.8V16.6C3.6 16.2 3.9 16 4.2 16.2A2.4 2.4 0 1 0 4.2 12C3.9 12.2 3.6 12 3.6 11.6V9A1.6 1.6 0 0 1 5.2 7.4Z';
+const DROP='M12.6 10.6C14.1 12.6 15.1 13.9 15.1 15.4A2.5 2.5 0 0 1 10.1 15.4C10.1 13.9 11.1 12.6 12.6 10.6Z';
+const MICROSD='M7.4 2.2H14.4A1.6 1.6 0 0 1 16 3.8V7.2L18.6 9.8V20.2A1.6 1.6 0 0 1 17 21.8H7.4A1.6 1.6 0 0 1 5.8 20.2V3.8A1.6 1.6 0 0 1 7.4 2.2Z';
+const PINS='M8 4.600H9.500V8.200H8ZM10.700 4.600H12.200V8.200H10.700ZM13.200 4.600H14.500V8.200H13.200ZM8.500 13H16V14.600H8.500ZM8.500 16.400H13.400V18H8.500Z';
+const FOLDER='M4 3.800H8.900C9.500 3.800 10 4 10.400 4.400L12 6H20A2 2 0 0 1 22 8V18.200A2 2 0 0 1 20 20.200H4A2 2 0 0 1 2 18.200V5.800A2 2 0 0 1 4 3.800Z';
+const COMPUTER='M4.200 3H19.800A2.200 2.200 0 0 1 22 5.200V14.800A2.200 2.200 0 0 1 19.800 17H14.200L14.700 19.200H16.300A1 1 0 0 1 16.300 21.200H7.700A1 1 0 0 1 7.700 19.200H9.300L9.800 17H4.200A2.200 2.200 0 0 1 2 14.800V5.200A2.200 2.200 0 0 1 4.200 3Z';
+const RIBBON='M7.400 2.400H16.600A1.800 1.800 0 0 1 18.400 4.200V20.300C18.400 21.200 17.400 21.700 16.700 21.100L12 17.300L7.300 21.100C6.600 21.700 5.600 21.200 5.600 20.300V4.200A1.800 1.800 0 0 1 7.400 2.400Z';
+// A drawing on the tile and what is cut out of it, in the slate behind.
+const cut='#3C4352';
+const cutOnTile=(g,c,hole)=>[...plate,...shadow(g,'#0C0F15',.6),p(g.d,grad(C[c],48,48,52),g.o),...(hole?[p(hole,cut,g.o)]:[])];
+const ui={store:cutOnTile(mine(PUZZLE,2.6,12.8,12.1),'orange',DROP),sdcard:cutOnTile(mine(MICROSD,2.55,12.2),'purple',PINS),
+ folder:cutOnTile(mine(FOLDER,2.55),'copper','M4.600 9.100H19.400V10.700H4.600Z'),
+ server:cutOnTile(mine(COMPUTER,2.55,12,12.1),'steel','M9 6.300H11L12.200 7.500H15A.9 .9 0 0 1 15.900 8.400V12.500A.9 .9 0 0 1 15 13.400H9A.9 .9 0 0 1 8.100 12.500V7.200A.9 .9 0 0 1 9 6.300Z'),
+ bookmark:cutOnTile(mine(RIBBON,2.55,12,11.9),'pink'),history:onTile('clock-counter-clockwise','gold',52,'bold'),root:onTile('tree-structure','rose'),internal:onTile('device-mobile','sky'),downloads:onTile('download-simple','mint',52,'bold'),androiddata:onTile('android-logo','green',50),
  addstorage:onTile('plus','rose',50,'bold'),apktool:onTile('wrench','amber'),installedapps:onTile('squares-four','violet'),runningapps:onTile('pulse','coral',54,'bold'),
  texteditor:onTile('note-pencil','blue'),terminal:onTile('terminal-window','teal'),connections:onTile('globe-hemisphere-west','cyan'),recyclebin:onTile('trash','red')};
 // The bar: no tile, a copper that reads on black and on white.
-const bar=(d,lineOnly)=>{const c=L(16,16,80,82,[0,'#D79A8B'],[1,'#A85D4F']);return [lineOnly?p(d,null,{stroke:c,sw:10,round:1}):p(d,c)]};
+const copper=L(16,16,80,82,[0,'#D79A8B'],[1,'#A85D4F']);
+const bar=(d,lineOnly)=>[lineOnly?p(d,null,{stroke:copper,sw:10,round:1}):p(d,copper)];
+const gear=ph('gear-six','fill',84,48,48);
 const bars={bar_back:bar('M58 20L31 48L58 76',1),bar_forward:bar('M38 20L65 48L38 76',1),bar_add:bar('M48 17V79M17 48H79',1),
  bar_swap:bar('M18 34H78M63 19L78 34L63 49M78 64H18M33 49L18 64L33 79'.replace('L63 49M78 64H18M33 49L18 64L33 79','M78 34L66 45M78 66H18M30 55L18 66L30 78'),1),
- bar_home:bar('M43.200 14.600C46 12 50 12 52.800 14.600L80 39.800C81.300 41 82 42.700 82 44.400V76C82 79.300 79.300 82 76 82H61C58.800 82 57 80.200 57 78V61C57 58.800 55.200 57 53 57H43C40.800 57 39 58.800 39 61V78C39 80.200 37.200 82 35 82H20C16.700 82 14 79.300 14 76V44.400C14 42.700 14.700 41 16 39.800Z')};
+ bar_home:bar('M43.200 14.600C46 12 50 12 52.800 14.600L80 39.800C81.300 41 82 42.700 82 44.400V76C82 79.300 79.300 82 76 82H61C58.800 82 57 80.200 57 78V61C57 58.800 55.200 57 53 57H43C40.800 57 39 58.800 39 61V78C39 80.200 37.200 82 35 82H20C16.700 82 14 79.300 14 76V44.400C14 42.700 14.700 41 16 39.800Z'),
+ // The buttons at the top and at the bottom of the side bar.
+ bar_about:bar('M80 48A32 32 0 1 1 16 48A32 32 0 1 1 80 48ZM48 46V63M48 32V32.500',1),
+ bar_exit:bar('M42 17H27A9 9 0 0 0 18 26V70A9 9 0 0 0 27 79H42M42 48H80M65 32L81 48L65 64',1),
+ bar_settings:[p(gear.d,copper,gear.o)],
+ bar_night:bar('M82.400 56.800A36.800 36.800 0 1 1 39.200 13.600A32 32 0 0 0 82.400 56.800Z'),
+ bar_light:[...bar('M68 48A20 20 0 1 1 28 48A20 20 0 1 1 68 48Z'),...bar('M48 13V16M48 80V83M13 48H16M80 48H83M23.300 23.300L25.400 25.400M70.600 70.600L72.700 72.700M23.300 72.700L25.400 70.600M70.600 25.400L72.700 23.300',1)]};
 module.exports={icons,ui,bars,empty:{back:[...folderBack,p('M9 29H87V60H9Z',L(0,29,0,47,[0,'#451D16',0],[1,'#451D16',.62]))],front:folderFront},abs,map,str};
