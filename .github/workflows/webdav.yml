@@ -1,0 +1,25 @@
+name: WebDAV speed
+on:
+  push:
+    branches: ['ci/webdav']
+permissions:
+  contents: read
+jobs:
+  webdav:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        delay: [0ms, 2ms]
+    steps:
+    - uses: actions/checkout@v4
+    - run: |
+        sudo apt-get update -qq; sudo apt-get install -y -qq apache2 >/dev/null; sudo a2enmod -q dav dav_fs
+        sudo mkdir -p /var/dav; sudo chown www-data /var/dav
+        printf 'Alias /dav /var/dav\nDAVLockDB /var/lock/apache2/DAVLock\n<Directory /var/dav>\nDAV On\nRequire all granted\n</Directory>\n' | sudo tee /etc/apache2/conf-available/omdav.conf >/dev/null
+        sudo a2enconf -q omdav; sudo systemctl restart apache2
+        mkdir lib; cd lib; M=https://repo1.maven.org/maven2
+        for u in com/squareup/okhttp3/okhttp/4.12.0/okhttp-4.12.0 com/squareup/okio/okio-jvm/3.9.0/okio-jvm-3.9.0 org/jetbrains/kotlin/kotlin-stdlib/2.0.0/kotlin-stdlib-2.0.0; do curl -sfLO $M/$u.jar; done; cd ..
+        [ ${{ matrix.delay }} = 0ms ] || sudo tc qdisc add dev lo root netem delay ${{ matrix.delay }}
+        java -Xmx1g -cp 'lib/*' Dav.java
