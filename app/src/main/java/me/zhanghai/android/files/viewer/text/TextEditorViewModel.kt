@@ -393,26 +393,27 @@ class TextEditorViewModel(file: Path) : ViewModel() {
         } catch (e: Exception) {
             // The screen shows only the exception's name: the stack goes to the log.
             android.util.Log.w("OMEditor", "Open failed: $file", e)
-            _bytesState.value = _bytesState.value.toError(
-                if (e !is ArchiveGoneException && file.isArchiveGone()) {
-                    ArchiveGoneException(file.outermostArchiveFile.toString())
-                } else {
-                    e
-                }
-            )
+            val error = if (e is ArchiveGoneException) e else archiveGoneError(file) ?: e
+            _bytesState.value = _bytesState.value.toError(error)
         } catch (e: OutOfMemoryError) {
             // Said on screen (with the HEX editor and parts offers) instead of closing the app.
-            _bytesState.value = _bytesState.value.toError(
-                if (file.isArchiveGone()) {
-                    ArchiveGoneException(file.outermostArchiveFile.toString())
-                } else {
-                    FileTooLargeException(fileSize.value.coerceAtLeast(maxFileSize + 1), maxFileSize)
-                }
-            )
+            val error = archiveGoneError(file)
+                ?: FileTooLargeException(fileSize.value.coerceAtLeast(maxFileSize + 1), maxFileSize)
+            _bytesState.value = _bytesState.value.toError(error)
         } catch (e: StackOverflowError) {
             _bytesState.value = _bytesState.value.toError(IOException(e.toString()))
         }
     }
+
+    /** Off the main thread: root or Shizuku may have to be asked for the archive. */
+    private suspend fun archiveGoneError(file: Path): ArchiveGoneException? =
+        withContext(Dispatchers.IO) {
+            if (file.isArchiveGone()) {
+                ArchiveGoneException(file.outermostArchiveFile.toString())
+            } else {
+                null
+            }
+        }
 
     val encoding = MutableStateFlow<Charset>(StandardCharsets.UTF_8)
 

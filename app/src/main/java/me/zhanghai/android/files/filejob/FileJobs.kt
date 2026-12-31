@@ -105,6 +105,7 @@ import me.zhanghai.android.files.provider.common.toModeString
 import me.zhanghai.android.files.provider.document.isDocumentPath
 import me.zhanghai.android.files.provider.linux.SdCardAccess
 import me.zhanghai.android.files.provider.linux.isLinuxPath
+import me.zhanghai.android.files.provider.root.RootablePath
 import me.zhanghai.android.libarchive.Archive
 import me.zhanghai.android.libarchive.ArchiveException
 import me.zhanghai.android.files.util.asFileName
@@ -936,6 +937,10 @@ private fun FileJob.postArchiveNotification(transferInfo: TransferInfo, currentF
     )
 }
 
+/** Only root or Shizuku can use this folder (Android/data of another app), java.io.File can't. */
+private val Path.isOnlyForFileService: Boolean
+    get() = (this as? RootablePath)?.isRootRequired(false) == true
+
 /**
  * Extracts a whole archive with om-extract (Rust, see [NativeExtractor]) into a new folder, as
  * root on /data/media when the phone grants it and the archive or the folder is on the internal
@@ -1021,6 +1026,7 @@ private fun FileJob.extractNatively(source: Path, targetDirectory: Path): Boolea
         }
     }
     if (result == null) {
+        if (!mdict && targetDirectory.isOnlyForFileService) return skip("only root or Shizuku can write there")
         result = NativeExtractor.extract(src, dest, password, 0, 0, object : NativeExtractor.Listener {
             override fun onProgress(files: Long, totalFiles: Long, bytes: Long, totalBytes: Long): Boolean =
                 report(files, totalFiles, bytes, totalBytes)
@@ -1082,6 +1088,8 @@ private fun FileJob.extractInOnePass(source: Path, targetDirectory: Path): Boole
     if (!SplitNames.isVolume(name) && !name.endsWith(".rar", true)) return false
     if (source != archiveFile.createArchiveRootPath() || !archiveFile.isLinuxPath) return false
     if (!targetDirectory.isLinuxPath || SdCardAccess.isBlocked(targetDirectory.toFile())) return false
+    // For java.io.File there is no free space in such a folder.
+    if (targetDirectory.isOnlyForFileService) return false
     val target = targetDirectory.resolveForeign(getTargetFileName(source)).toFile()
     if (target.exists()) return false
     val passwords = source.archivePasswords

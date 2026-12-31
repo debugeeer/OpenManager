@@ -28,6 +28,10 @@ private val rootStrategy: RootStrategy
         return Settings.ROOT_STRATEGY.valueCompat
     }
 
+/** Whether [callRootable] is now getting its answers from the file service, when it needs them. */
+internal val isFileServiceInUse: Boolean
+    get() = rootStrategy != RootStrategy.NEVER && RootFileService.isReady()
+
 @Throws(IOException::class)
 fun <T, R> callRootable(
     path: Path,

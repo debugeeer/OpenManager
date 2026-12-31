@@ -122,6 +122,7 @@ import me.zhanghai.android.files.provider.archive.createArchiveRootPath
 import me.zhanghai.android.files.provider.archive.isArchivePath
 import me.zhanghai.android.files.provider.archive.existingFolderAboveArchive
 import me.zhanghai.android.files.provider.archive.isArchiveGone
+import me.zhanghai.android.files.provider.archive.isArchiveGoneAtOnce
 import me.zhanghai.android.files.provider.archive.outermostArchiveFile
 import me.zhanghai.android.files.provider.linux.SdCardAccess
 import me.zhanghai.android.files.provider.linux.isLinuxPath
@@ -296,6 +297,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     private var clearHighlightRunnable: Runnable? = null
     private var listPrepareJob: kotlinx.coroutines.Job? = null
     private var fileHeadJob: kotlinx.coroutines.Job? = null
+    private var goneArchiveJob: kotlinx.coroutines.Job? = null
     private var listPrepareGeneration: Long = 0L
     private var showFileListDividers: Boolean = true
     private var lastShowHiddenFiles: Boolean? = null
@@ -1071,16 +1073,42 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
 
     /**
      * When [path] is inside an archive that is no longer there (deleted or moved, e.g. from the
-     * other panel), tells the user and goes to the nearest folder that still exists. Returns
-     * whether it did.
+     * other panel), tells the user and goes to the nearest folder that still exists.
+     *
+     * An archive that only root or Shizuku can see is looked for in the background, and then
+     * [onStillThere] is called if it is there. Returns whether the caller should do nothing else.
      */
-    private fun leaveGoneArchive(path: Path): Boolean {
-        if (!path.isArchivePath || !path.isArchiveGone()) return false
+    private fun leaveGoneArchive(path: Path, onStillThere: (() -> Unit)? = null): Boolean =
+        when (path.isArchiveGoneAtOnce()) {
+            false -> false
+            true -> {
+                leaveArchive(path, path.existingFolderAboveArchive())
+                true
+            }
+            null -> {
+                val shownPath = currentPath
+                val owner = viewLifecycleOwner
+                goneArchiveJob?.cancel()
+                goneArchiveJob = owner.lifecycleScope.launch {
+                    val (isGone, folder) = runInterruptible(Dispatchers.IO) {
+                        val isGone = path.isArchiveGone()
+                        Pair(isGone, if (isGone) path.existingFolderAboveArchive(true) else null)
+                    }
+                    // A dialog cannot be shown once the state is saved.
+                    owner.withStarted {
+                        if (currentPath == shownPath) {
+                            if (isGone) leaveArchive(path, folder) else onStillThere?.invoke()
+                        }
+                    }
+                }
+                onStillThere != null
+            }
+        }
+
+    private fun leaveArchive(path: Path, folder: Path?) {
         val name = try { path.outermostArchiveFile.fileName?.toString() } catch (_: Throwable) { null } ?: ""
         showToast(getString(R.string.om_archive_gone_format, name))
-        val target = path.existingFolderAboveArchive()
-        if (target != null) navigateTo(target)
-        return true
+        if (folder != null) navigateTo(folder)
     }
 
     // Ultra RAM: rows of a hidden explorer (another screen on top, or app in background) are
@@ -3286,7 +3314,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         confirmPanelFocus()
         // The archive was deleted or moved meanwhile (from the other panel): say so and leave it,
         // instead of a misleading error from the viewer.
-        if (leaveGoneArchive(file.path)) return
+        if (!leaveGoneArchive(file.path) { openExistingFile(file) }) openExistingFile(file)
+    }
+
+    private fun openExistingFile(file: FileItem) {
         if (file.isParentDirectoryItem) {
             navigateUpFromParentRow()
             return
