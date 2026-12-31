@@ -10155,7 +10155,7 @@ log "      applied: $styled"
 simple_diff=$(python3 tools/region-diff.py 0.02 0.14 0.2 0.8 "$OUT/ui_drawer_0.raw" "$OUT/ui_drawer_3.raw" | awk '{print $2}')
 log "      side bar, classic vs simple: ${simple_diff:-?}"
 simple_ok=$(python3 -c "import sys; print('yes' if float(sys.argv[1] or 0) >= 0.5 else 'no')" "${simple_diff:-0}")
-if printf '%s' "$drawer_diff" | grep -q "^yes" && printf '%s' "$bar_diff" | grep -q "^yes" && printf '%s' "$styled" | grep -q "style=1 drawer icons=12 bar buttons=5" && printf '%s' "$styled" | grep -q "style=2 drawer icons=12 bar buttons=5" && printf '%s' "$styled" | grep -q "style=3 drawer icons=12 bar buttons=5" && [ "$simple_ok" = yes ]; then
+if printf '%s' "$drawer_diff" | grep -q "^yes" && printf '%s' "$bar_diff" | grep -q "^yes" && printf '%s' "$styled" | grep -q "style=1 drawer icons=13 bar buttons=5" && printf '%s' "$styled" | grep -q "style=2 drawer icons=13 bar buttons=5" && printf '%s' "$styled" | grep -q "style=3 drawer icons=13 bar buttons=5" && [ "$simple_ok" = yes ]; then
     pass "the app icon styles draw the side bar and the bottom bar differently: drawn icons in 3D and Modern, rounded badges in Simple (see 91_ui_style_*)"
 else
     fail "app icon styles: side bar '$drawer_diff', bottom bar '$bar_diff', simple '$simple_diff', applied '$styled' (see 91_ui_style_*)"
@@ -10244,7 +10244,7 @@ adb logcat -c
 ui_shot 0; ui_shot 4
 lin_drawer=$(python3 tools/region-diff.py 0.02 0.14 0.2 0.8 "$OUT/ui_drawer_0.raw" "$OUT/ui_drawer_4.raw")
 lin_bar=$(python3 tools/region-diff.py 0 1 0.885 0.935 "$OUT/ui_bar_0.raw" "$OUT/ui_bar_4.raw")
-lin_applied=$(adb logcat -d -s OMUiIconStyle 2>/dev/null | grep -c "style=4 drawer icons=12 bar buttons=5")
+lin_applied=$(adb logcat -d -s OMUiIconStyle 2>/dev/null | grep -c "style=4 drawer icons=13 bar buttons=5")
 lu0=$(best "$(drawer_timing 0)" "$(drawer_timing 0)")
 lu4=$(best "$(drawer_timing 4)" "$(drawer_timing 4)")
 log "      Linear vs Classic: side bar $lin_drawer · bottom bar $lin_bar · applied $lin_applied · side bar p90/janky/frames classic $lu0 · linear $lu4"
@@ -10289,7 +10289,7 @@ jump_to /sdcard/
 ui_shot 0; ui_shot 5
 satin_drawer=$(python3 tools/region-diff.py 0.02 0.14 0.2 0.8 "$OUT/ui_drawer_0.raw" "$OUT/ui_drawer_5.raw")
 satin_bar=$(python3 tools/region-diff.py 0 1 0.885 0.935 "$OUT/ui_bar_0.raw" "$OUT/ui_bar_5.raw" | awk '{print $2}')
-satin_applied=$(adb logcat -d -s OMUiIconStyle 2>/dev/null | grep -c "style=5 drawer icons=12 bar buttons=5")
+satin_applied=$(adb logcat -d -s OMUiIconStyle 2>/dev/null | grep -c "style=5 drawer icons=13 bar buttons=5")
 su0=$(best "$(drawer_timing 0)" "$(drawer_timing 0)")
 su5=$(best "$(drawer_timing 5)" "$(drawer_timing 5)")
 log "      Satin vs Classic: icon column $satin_col · side bar $satin_drawer · bottom bar $satin_bar · applied $satin_applied"

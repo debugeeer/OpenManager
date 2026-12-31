@@ -1785,7 +1785,7 @@ open class FileListActivity : AppActivity() {
         setupDrawerSections()
         findViewById<ImageView>(R.id.btnDrawerNightMode)?.apply {
             val dark = isDarkThemeShown
-            setImageResource(if (dark) R.drawable.ic_light_mode_24dp else R.drawable.ic_night_mode_24dp)
+            UiIconStyles.drawerButtonIcon(id, UiIconStyles.current, dark)?.let { setImageResource(it) }
             contentDescription = getString(if (dark) R.string.om_theme_switch_light else R.string.om_theme_switch_dark)
             setOnClickListener {
                 // The other one of what is on screen now ("follow system" becomes a fixed choice);
@@ -2151,15 +2151,13 @@ open class FileListActivity : AppActivity() {
                 addedPaths.add(resolvedPath.trimEnd('/'))
             }
             val itemView = layoutInflater.inflate(R.layout.drawer_custom_storage_item, layoutCustomStorages, false)
-            applyAddedRowTile(itemView, UiIconStyles.current)
-            val iconView = itemView.findViewById<ImageView>(R.id.ivStorageIcon)
             val titleView = itemView.findViewById<TextView>(R.id.tvStorageTitle)
             val progressView = itemView.findViewById<ProgressBar>(R.id.progressCustomStorage)
             val subtitleView = itemView.findViewById<TextView>(R.id.tvStorageSubtitle)
 
             val isSdCard = storage is SecondaryStorageVolume ||
                 (resolvedPath != null && resolvedPath.startsWith("/storage/") && !resolvedPath.startsWith("/storage/emulated"))
-            iconView.setImageResource(if (isSdCard) R.drawable.sd_card_icon_white_24dp else storage.iconRes)
+            applyAddedRowIcon(itemView, if (isSdCard) R.drawable.sd_card_icon_white_24dp else storage.iconRes)
             titleView.text = storage.getName(this)
 
             val spaceStats = computeStorageSpaceStats(resolvedPath)
@@ -2196,13 +2194,11 @@ open class FileListActivity : AppActivity() {
         for (volume in detectedVolumes) {
             val pathStr = volume.pathStr
             val itemView = layoutInflater.inflate(R.layout.drawer_custom_storage_item, layoutCustomStorages, false)
-            applyAddedRowTile(itemView, UiIconStyles.current)
-            val iconView = itemView.findViewById<ImageView>(R.id.ivStorageIcon)
             val titleView = itemView.findViewById<TextView>(R.id.tvStorageTitle)
             val progressView = itemView.findViewById<ProgressBar>(R.id.progressCustomStorage)
             val subtitleView = itemView.findViewById<TextView>(R.id.tvStorageSubtitle)
 
-            iconView.setImageResource(R.drawable.sd_card_icon_white_24dp)
+            applyAddedRowIcon(itemView, R.drawable.sd_card_icon_white_24dp)
             titleView.text = volume.title
             itemView.tag = pathStr
 
@@ -2245,8 +2241,7 @@ open class FileListActivity : AppActivity() {
         for (storage in DualAppStorages.saved(this)) {
             if (storage.path in addedPaths) continue
             val itemView = layoutInflater.inflate(R.layout.drawer_custom_storage_item, layoutCustomStorages, false)
-            applyAddedRowTile(itemView, UiIconStyles.current)
-            itemView.findViewById<ImageView>(R.id.ivStorageIcon).setImageResource(R.drawable.directory_icon_white_24dp)
+            applyAddedRowIcon(itemView, R.drawable.directory_icon_white_24dp)
             itemView.findViewById<TextView>(R.id.tvStorageTitle).text = DualAppStorages.title(this, storage)
             // On the same partition as the internal storage, which can always be measured.
             val spaceStats = computeStorageSpaceStats(android.os.Environment.getExternalStorageDirectory().path)
@@ -2347,8 +2342,7 @@ open class FileListActivity : AppActivity() {
         container.isVisible = bookmarks.isNotEmpty() && !folded
         for (bookmark in bookmarks) {
             val itemView = layoutInflater.inflate(R.layout.drawer_custom_storage_item, container, false)
-            applyAddedRowTile(itemView, UiIconStyles.current)
-            itemView.findViewById<ImageView>(R.id.ivStorageIcon).setImageResource(R.drawable.bookmark_icon_white_24dp)
+            applyAddedRowIcon(itemView, R.drawable.bookmark_icon_white_24dp)
             itemView.findViewById<TextView>(R.id.tvStorageTitle).text = bookmark.name
             itemView.findViewById<ProgressBar>(R.id.progressCustomStorage)?.isVisible = false
             itemView.findViewById<TextView>(R.id.tvStorageSubtitle).text = bookmark.path.toUserFriendlyString()
@@ -2407,8 +2401,7 @@ open class FileListActivity : AppActivity() {
             container.addView(row)
         }
         val all = layoutInflater.inflate(R.layout.drawer_custom_storage_item, container, false)
-        applyAddedRowTile(all, UiIconStyles.current)
-        all.findViewById<ImageView>(R.id.ivStorageIcon).setImageResource(R.drawable.ic_history_24dp)
+        applyAddedRowIcon(all, R.drawable.ic_history_24dp)
         all.findViewById<TextView>(R.id.tvStorageTitle).setText(R.string.om_recent_folders_all)
         all.findViewById<TextView>(R.id.tvStorageSubtitle).isVisible = false
         applyPaletteToDrawerTree(all, OpenManagerPalette.from(this))
@@ -2421,8 +2414,7 @@ open class FileListActivity : AppActivity() {
 
     /** A recent folder's row, in the side menu and in the list with all of them. */
     internal fun bindRecentFolderRow(row: View, path: Path) {
-        applyAddedRowTile(row, UiIconStyles.current)
-        row.findViewById<ImageView>(R.id.ivStorageIcon).setImageResource(R.drawable.directory_icon_white_24dp)
+        applyAddedRowIcon(row, R.drawable.directory_icon_white_24dp)
         val location = path.toUserFriendlyString()
         row.findViewById<TextView>(R.id.tvStorageTitle).text = path.name.takeIf { it != "/" } ?: location
         row.findViewById<TextView>(R.id.tvStorageSubtitle).text = location
@@ -3675,57 +3667,22 @@ open class FileListActivity : AppActivity() {
             return
         }
         appliedUiIconStyle = style
-        val density = resources.displayMetrics.density
         var drawn = 0
-        for (rowId in DRAWER_ICON_ROWS) {
-            val row = findViewById<ViewGroup>(rowId) ?: continue
-            val frame = row.getChildAt(0) as? FrameLayout ?: continue
+        for (rowId in UiIconStyles.drawerRows) {
+            val frame = findViewById<ViewGroup>(rowId)?.getChildAt(0) as? FrameLayout ?: continue
             val icon = frame.getChildAt(0) as? ImageView ?: continue
             val res = UiIconStyles.drawerIcon(rowId, style) ?: continue
-            if (icon.getTag(R.id.tag_ui_icon_tint) == null) {
-                icon.setTag(R.id.tag_ui_icon_tint, ImageViewCompat.getImageTintList(icon) ?: ColorStateList.valueOf(palette.drawerIconTint))
-                icon.setTag(R.id.tag_ui_icon_size, icon.layoutParams.width)
-            }
-            icon.setImageResource(res)
-            if (UiIconStyles.usesClassicGlyphs(style)) {
-                // Classic: round badge tinted by palette.
-                frame.setTag(R.id.tag_ui_icon_bg, false)
-                frame.setBackgroundResource(R.drawable.drawer_icon_circle)
-                icon.layoutParams = icon.layoutParams.apply {
-                    width = icon.getTag(R.id.tag_ui_icon_size) as Int
-                    height = width
-                }
-                ImageViewCompat.setImageTintList(icon, icon.getTag(R.id.tag_ui_icon_tint) as ColorStateList)
-                applyPaletteToDrawerTree(frame, palette)
-            } else {
-                // The icon fills the badge's place without a tile; it keeps its own colors (except Linear).
-                frame.setTag(R.id.tag_ui_icon_bg, true)
-                ViewCompat.setBackgroundTintList(frame, null)
-                frame.background = null
-                val iconDp = when {
-                    UiIconStyles.isTintedLineStyle(style) -> 26
-                    style == UiIconStyles.SIMPLE -> 30
-                    // Its tile has the margin of its shadow inside: it fills the badge's whole place.
-                    style == UiIconStyles.SATIN -> 36
-                    else -> 32
-                }
-                icon.layoutParams = icon.layoutParams.apply {
-                    width = (iconDp * density).toInt()
-                    height = width
-                }
-                ImageViewCompat.setImageTintList(
-                    icon,
-                    if (UiIconStyles.isTintedLineStyle(style)) ColorStateList.valueOf(palette.accentColor) else null
-                )
-                drawn++
-            }
+            showBadgeIcon(frame, icon, res, style, palette)
+            if (!UiIconStyles.usesClassicGlyphs(style)) drawn++
         }
         for (added in listOfNotNull(
             if (this::layoutCustomStorages.isInitialized) layoutCustomStorages else null,
-            findViewById<ViewGroup>(R.id.layoutDrawerBookmarks)
+            findViewById<ViewGroup>(R.id.layoutDrawerBookmarks),
+            findViewById<ViewGroup>(R.id.layoutDrawerRecents)
         )) {
-            for (i in 0 until added.childCount) applyAddedRowTile(added.getChildAt(i), style)
+            for (i in 0 until added.childCount) applyAddedRowIcon(added.getChildAt(i))
         }
+        applyDrawerButtonIcons(palette)
         val barButtons = listOf(btnBottomBack, btnBottomForward, btnBottomAdd, btnBottomSwap, btnBottomHome)
         for (button in barButtons) {
             val res = UiIconStyles.barIcon(button.id, style) ?: continue
@@ -3746,24 +3703,96 @@ open class FileListActivity : AppActivity() {
         }
     }
 
-    /** The rows the user adds (cards, servers, bookmarks): on the same tile as the others in Satin (3.8.4). */
-    private fun applyAddedRowTile(row: View, style: Int) {
-        val frame = (row as? ViewGroup)?.getChildAt(0) as? FrameLayout ?: return
-        val icon = frame.getChildAt(0) as? ImageView ?: return
-        val onTile = frame.getTag(R.id.tag_ui_icon_bg) == true
-        if (style == UiIconStyles.SATIN) {
-            if (onTile) return
-            frame.setTag(R.id.tag_ui_icon_bg, true)
-            ViewCompat.setBackgroundTintList(frame, null)
-            frame.setBackgroundResource(R.drawable.uisatin_tile)
-            ImageViewCompat.setImageTintList(icon, ColorStateList.valueOf(0xFFE3B0A2.toInt()))
-        } else if (onTile) {
+    /** Shows [res], the icon of a side bar row in [style], in the row's badge or in its place. */
+    private fun showBadgeIcon(
+        frame: FrameLayout, icon: ImageView, @DrawableRes res: Int, style: Int, palette: OpenManagerPalette
+    ) {
+        if (icon.getTag(R.id.tag_ui_icon_tint) == null) {
+            icon.setTag(R.id.tag_ui_icon_tint, ImageViewCompat.getImageTintList(icon) ?: ColorStateList.valueOf(palette.drawerIconTint))
+            icon.setTag(R.id.tag_ui_icon_size, icon.layoutParams.width)
+        }
+        icon.setImageResource(res)
+        if (UiIconStyles.usesClassicGlyphs(style)) {
+            // Classic: round badge tinted by palette.
             frame.setTag(R.id.tag_ui_icon_bg, false)
             frame.setBackgroundResource(R.drawable.drawer_icon_circle)
-            // The tint of the layout, which the palette knows as neutral.
-            ImageViewCompat.setImageTintList(icon, ColorStateList.valueOf(0xFFDCDCDC.toInt()))
-            applyPaletteToDrawerTree(frame, OpenManagerPalette.from(this))
+            icon.layoutParams = icon.layoutParams.apply {
+                width = icon.getTag(R.id.tag_ui_icon_size) as Int
+                height = width
+            }
+            ImageViewCompat.setImageTintList(icon, icon.getTag(R.id.tag_ui_icon_tint) as ColorStateList)
+            applyPaletteToDrawerTree(frame, palette)
+        } else {
+            // The icon fills the badge's place without a tile; it keeps its own colors (except Linear).
+            frame.setTag(R.id.tag_ui_icon_bg, true)
+            ViewCompat.setBackgroundTintList(frame, null)
+            frame.background = null
+            val iconDp = when {
+                UiIconStyles.isTintedLineStyle(style) -> 26
+                style == UiIconStyles.SIMPLE -> 30
+                // Its tile has the margin of its shadow inside: it fills the badge's whole place.
+                style == UiIconStyles.SATIN -> 36
+                else -> 32
+            }
+            icon.layoutParams = icon.layoutParams.apply {
+                width = (iconDp * resources.displayMetrics.density).toInt()
+                height = width
+            }
+            ImageViewCompat.setImageTintList(
+                icon,
+                if (UiIconStyles.isTintedLineStyle(style)) ColorStateList.valueOf(palette.accentColor) else null
+            )
         }
+    }
+
+    /**
+     * The icon of a row the side bar adds (cards, folders, servers, bookmarks, recent folders) in
+     * the current style. The row remembers its [classicGlyph], to change with the style later.
+     */
+    private fun applyAddedRowIcon(row: View, @DrawableRes classicGlyph: Int? = null) {
+        val frame = (row as? ViewGroup)?.getChildAt(0) as? FrameLayout ?: return
+        val icon = frame.getChildAt(0) as? ImageView ?: return
+        if (classicGlyph != null) icon.setTag(R.id.tag_ui_icon_glyph, classicGlyph)
+        val glyph = icon.getTag(R.id.tag_ui_icon_glyph) as? Int ?: return
+        val style = UiIconStyles.current
+        val styled = UiIconStyles.addedRowIcon(glyph, style)
+        showBadgeIcon(
+            frame, icon, styled ?: glyph, if (styled != null) style else UiIconStyles.CLASSIC,
+            OpenManagerPalette.from(this)
+        )
+    }
+
+    /** The side bar's buttons without a badge (night mode, settings, about and exit) in the current style. */
+    private fun applyDrawerButtonIcons(palette: OpenManagerPalette) {
+        for (buttonId in UiIconStyles.drawerButtons) {
+            findFirstImage(findViewById(buttonId))?.let { showDrawerButtonIcon(buttonId, it, palette) }
+        }
+    }
+
+    private fun showDrawerButtonIcon(buttonId: Int, image: ImageView, palette: OpenManagerPalette) {
+        val style = UiIconStyles.current
+        image.setImageResource(UiIconStyles.drawerButtonIcon(buttonId, style, isDarkThemeShown) ?: return)
+        val classic = UiIconStyles.usesClassicGlyphs(style)
+        val inFooter = buttonId == R.id.drawerItemAbout || buttonId == R.id.drawerItemExit
+        val tint = when {
+            classic -> if (inFooter) palette.drawerIconTint else palette.iconTint
+            UiIconStyles.isTintedLineStyle(style) -> if (inFooter) palette.accentColor else palette.iconTint
+            else -> null
+        }
+        ImageViewCompat.setImageTintList(image, tint?.let { ColorStateList.valueOf(it) })
+        // The palette leaves alone the icons that are not the neutral glyphs of Classic.
+        image.setTag(R.id.tag_ui_icon_bg, !classic)
+    }
+
+    /** [view] itself or the first image inside it. */
+    private fun findFirstImage(view: View?): ImageView? {
+        if (view is ImageView) return view
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                findFirstImage(view.getChildAt(i))?.let { return it }
+            }
+        }
+        return null
     }
 
     private fun applyDrawerPalette(palette: OpenManagerPalette) {
@@ -3771,13 +3800,8 @@ open class FileListActivity : AppActivity() {
         drawerView.setBackgroundColor(palette.drawerBg)
         findViewById<View>(R.id.layoutDrawerHeader)?.setBackgroundColor(palette.drawerHeaderBg)
         findViewById<View>(R.id.drawerFooterDivider)?.setBackgroundColor(palette.dividerLineColor)
-        findViewById<ImageView>(R.id.btnDrawerSettings)?.let {
-            ImageViewCompat.setImageTintList(it, ColorStateList.valueOf(palette.iconTint))
-        }
-        findViewById<ImageView>(R.id.btnDrawerNightMode)?.let {
-            ImageViewCompat.setImageTintList(it, ColorStateList.valueOf(palette.iconTint))
-        }
         applyPaletteToDrawerTree(drawerView, palette)
+        applyDrawerButtonIcons(palette)
         applyCustomThemeIcons(palette)
         for ((headerId, _, _) in DRAWER_SECTIONS) {
             findViewById<TextView>(headerId)?.let {
@@ -3794,15 +3818,6 @@ open class FileListActivity : AppActivity() {
         val tm = me.zhanghai.android.files.extensions.OmThemeManager
         // Most of the time: no theme now, and none before.
         if (tm.activeThemeId == null && customIconViews.isEmpty()) return
-        fun findFirstImage(v: View?): ImageView? {
-            if (v is ImageView) return v
-            if (v is ViewGroup) {
-                for (i in 0 until v.childCount) {
-                    findFirstImage(v.getChildAt(i))?.let { return it }
-                }
-            }
-            return null
-        }
         val slots = listOf(
             R.id.btnMainMore to "toolbar_more",
             R.id.btnDrawerSettings to "nav_settings",
@@ -3832,6 +3847,10 @@ open class FileListActivity : AppActivity() {
 
     /** The drawable and tint [viewId] has without a theme, in the current app icon style. */
     private fun restoreBuiltInIcon(viewId: Int, image: ImageView, palette: OpenManagerPalette) {
+        if (viewId in UiIconStyles.drawerButtons) {
+            showDrawerButtonIcon(viewId, image, palette)
+            return
+        }
         val style = UiIconStyles.current
         val classic = UiIconStyles.usesClassicGlyphs(style)
         val line = UiIconStyles.isTintedLineStyle(style)
@@ -3839,14 +3858,10 @@ open class FileListActivity : AppActivity() {
             ?: UiIconStyles.barIcon(viewId, style)
             ?: when (viewId) {
                 R.id.btnMainMore -> R.drawable.more_vertical_icon_white_24dp
-                R.id.btnDrawerSettings -> R.drawable.settings_icon_white_24dp
-                R.id.drawerItemAbout -> R.drawable.about_icon_white_24dp
-                R.id.drawerItemExit -> R.drawable.exit_to_app_icon_white_24dp
                 else -> return
             }
         val tint: Int? = when (viewId) {
-            R.id.btnMainMore, R.id.btnDrawerSettings -> palette.iconTint
-            R.id.drawerItemAbout, R.id.drawerItemExit -> palette.drawerIconTint
+            R.id.btnMainMore -> palette.iconTint
             // The 3D, Modern and Simple icons keep their own colors.
             in UiIconStyles.barButtons -> if (classic || line) palette.iconTint else null
             else -> if (classic) palette.drawerIconTint else if (line) palette.accentColor else null
@@ -4181,10 +4196,13 @@ open class FileListActivity : AppActivity() {
                 setPadding(0, (8 * density).toInt(), 0, 0)
             }
 
+            // The places that are also in the side bar have the same icon here.
+            val iconStyle = UiIconStyles.current
             fun createChip(
                 text: String,
                 @DrawableRes iconRes: Int? = null,
                 iconTint: Int? = null,
+                @DrawableRes styledIconRes: Int? = null,
                 chipTextColor: Int = android.graphics.Color.parseColor("#90CAF9"),
                 onClick: () -> Unit
             ): android.widget.TextView {
@@ -4198,12 +4216,19 @@ open class FileListActivity : AppActivity() {
                     ellipsize = android.text.TextUtils.TruncateAt.END
                     val pad = (4 * density).toInt()
                     setPadding(pad, (8 * density).toInt(), pad, (6 * density).toInt())
-                    if (iconRes != null) {
+                    val styled = styledIconRes.takeUnless { UiIconStyles.usesClassicGlyphs(iconStyle) }
+                    val chipIcon = styled ?: iconRes
+                    if (chipIcon != null) {
                         val iconSize = (22 * density).toInt()
-                        val drawable = androidx.core.content.ContextCompat.getDrawable(context, iconRes)?.mutate()
+                        val drawable = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, chipIcon)?.mutate()
                         if (drawable != null) {
-                            if (iconTint != null) {
-                                androidx.core.graphics.drawable.DrawableCompat.setTint(drawable, iconTint)
+                            val tint = when {
+                                styled == null -> iconTint
+                                UiIconStyles.isTintedLineStyle(iconStyle) -> palette.accentColor
+                                else -> null
+                            }
+                            if (tint != null) {
+                                androidx.core.graphics.drawable.DrawableCompat.setTint(drawable, tint)
                             }
                             drawable.setBounds(0, 0, iconSize, iconSize)
                             setCompoundDrawables(null, drawable, null, null)
@@ -4264,6 +4289,7 @@ open class FileListActivity : AppActivity() {
                 getString(R.string.om_chip_internal),
                 iconRes = R.drawable.home_icon_white_24dp,
                 iconTint = android.graphics.Color.parseColor("#FFB300"),
+                styledIconRes = UiIconStyles.drawerIcon(R.id.drawerItemInternal, iconStyle),
                 chipTextColor = android.graphics.Color.parseColor("#FFD54F")
             ) {
                 editText.setText("/storage/emulated/0/")
@@ -4273,6 +4299,7 @@ open class FileListActivity : AppActivity() {
                 getString(R.string.om_nav_downloads),
                 iconRes = R.drawable.download_icon_white_24dp,
                 iconTint = android.graphics.Color.parseColor("#42A5F5"),
+                styledIconRes = UiIconStyles.drawerIcon(R.id.drawerItemDownloads, iconStyle),
                 chipTextColor = android.graphics.Color.parseColor("#90CAF9")
             ) {
                 editText.setText("/storage/emulated/0/Download/")
@@ -4282,6 +4309,7 @@ open class FileListActivity : AppActivity() {
                 "Android/data",
                 iconRes = R.drawable.directory_icon_white_24dp,
                 iconTint = android.graphics.Color.parseColor("#66BB6A"),
+                styledIconRes = UiIconStyles.drawerIcon(R.id.drawerItemAndroidData, iconStyle),
                 chipTextColor = android.graphics.Color.parseColor("#A5D6A7")
             ) {
                 editText.setText("/storage/emulated/0/Android/data/")
@@ -4291,6 +4319,7 @@ open class FileListActivity : AppActivity() {
                 getString(R.string.om_chip_root),
                 iconRes = R.drawable.device_icon_white_24dp,
                 iconTint = android.graphics.Color.parseColor("#FF7043"),
+                styledIconRes = UiIconStyles.drawerIcon(R.id.drawerItemRoot, iconStyle),
                 chipTextColor = android.graphics.Color.parseColor("#FFAB91")
             ) {
                 editText.setText("/")
@@ -4307,6 +4336,7 @@ open class FileListActivity : AppActivity() {
                     volName,
                     iconRes = R.drawable.sd_card_icon_white_24dp,
                     iconTint = android.graphics.Color.parseColor("#AB47BC"),
+                    styledIconRes = UiIconStyles.addedRowIcon(R.drawable.sd_card_icon_white_24dp, iconStyle),
                     chipTextColor = android.graphics.Color.parseColor("#CE93D8")
                 ) {
                     editText.setText(if (volPath.endsWith("/")) volPath else "$volPath/")
@@ -4319,6 +4349,7 @@ open class FileListActivity : AppActivity() {
                     getString(R.string.om_recent_folders),
                     iconRes = R.drawable.ic_history_24dp,
                     iconTint = android.graphics.Color.parseColor("#26A69A"),
+                    styledIconRes = UiIconStyles.addedRowIcon(R.drawable.ic_history_24dp, iconStyle),
                     chipTextColor = android.graphics.Color.parseColor("#80CBC4")
                 ) {
                     jumpDialog?.dismiss()
@@ -4330,6 +4361,7 @@ open class FileListActivity : AppActivity() {
                 getString(R.string.om_chip_add_storage),
                 iconRes = R.drawable.add_icon_white_24dp,
                 iconTint = android.graphics.Color.parseColor("#29B6F6"),
+                styledIconRes = UiIconStyles.drawerIcon(R.id.drawerItemAddStorage, iconStyle),
                 chipTextColor = android.graphics.Color.parseColor("#81D4FA")
             ) {
                 startActivity(AddStorageDialogActivity::class.createIntent())
@@ -5219,13 +5251,6 @@ open class FileListActivity : AppActivity() {
             Triple(R.id.tvDrawerToolsHeader, R.id.drawerSectionTools, "drawer_section_tools_folded")
         )
 
-        /** Side bar rows whose icon sits in a badge (the app icon style restyles it). */
-        private val DRAWER_ICON_ROWS = intArrayOf(
-            R.id.drawerItemRoot, R.id.drawerItemInternal, R.id.drawerItemDownloads, R.id.drawerItemAndroidData,
-            R.id.drawerItemAddStorage, R.id.drawerItemApktool, R.id.drawerItemInstalledApps,
-            R.id.drawerItemRunningApps, R.id.drawerItemTextEditor, R.id.drawerItemTerminal,
-            R.id.drawerItemConnections, R.id.drawerItemStore, R.id.drawerItemRecycleBin
-        )
         /** Menu entries whose icons keep their own colors. */
         private val COLORED_MENU_ICONS = setOf(R.id.mt_menu_search_text, R.id.mt_menu_export_file_list)
         const val EXTRA_SHOW_APKTOOL_PROGRESS = "me.zhanghai.android.files.filelist.extra.SHOW_APKTOOL_PROGRESS"

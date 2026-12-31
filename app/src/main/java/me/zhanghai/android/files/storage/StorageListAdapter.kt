@@ -5,13 +5,16 @@
 
 package me.zhanghai.android.files.storage
 
+import android.content.res.ColorStateList
 import android.view.ViewGroup
+import androidx.core.widget.ImageViewCompat
 import com.h6ah4i.android.widget.advrecyclerview.draggable.DraggableItemAdapter
 import com.h6ah4i.android.widget.advrecyclerview.draggable.ItemDraggableRange
 import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableItemViewHolder
 import me.zhanghai.android.files.compat.foregroundCompat
 import me.zhanghai.android.files.compat.isTransformedTouchPointInViewCompat
 import me.zhanghai.android.files.databinding.StorageItemBinding
+import me.zhanghai.android.files.filelist.UiIconStyles
 import me.zhanghai.android.files.ui.SimpleAdapter
 import me.zhanghai.android.files.util.layoutInflater
 
@@ -35,7 +38,13 @@ class StorageListAdapter(
         // Need to remove the ripple before it's drawn onto the bitmap for dragging.
         binding.root.foregroundCompat!!.mutate().setVisible(!holder.dragState.isActive, false)
         binding.root.setOnClickListener { listener.editStorage(storage) }
-        binding.iconImage.setImageResource(storage.iconRes)
+        // The same icon as in the side bar, in the chosen app icon style.
+        val style = UiIconStyles.current
+        val styledIcon = UiIconStyles.storageIcon(storage, style)
+        binding.iconImage.setImageResource(styledIcon ?: storage.iconRes)
+        val keepsTint = styledIcon == null || UiIconStyles.usesClassicGlyphs(style) ||
+            UiIconStyles.isTintedLineStyle(style)
+        ImageViewCompat.setImageTintList(binding.iconImage, if (keepsTint) holder.iconTint else null)
         binding.nameText.isActivated = storage.isVisible
         binding.nameText.text = storage.getName(binding.nameText.context)
         binding.descriptionText.text = storage.description
@@ -68,7 +77,10 @@ class StorageListAdapter(
 
     class ViewHolder(val binding: StorageItemBinding) : AbstractDraggableItemViewHolder(
         binding.root
-    )
+    ) {
+        /** The tint of the layout, for the one-color icons. */
+        val iconTint: ColorStateList? = ImageViewCompat.getImageTintList(binding.iconImage)
+    }
 
     interface Listener {
         fun editStorage(storage: Storage)
