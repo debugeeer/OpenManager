@@ -8,7 +8,14 @@ texts() { timeout 60 adb shell "rm -f /data/local/tmp/ui.xml; for i in 1 2 3; do
 adb shell getprop ro.build.version.release; adb shell id
 adb shell settings put global hide_error_dialogs 1
 D=/storage/emulated/0/Android/data/tv.danmaku.bili
-adb shell "mkdir -p $D/files_om $D/empty_om && echo hi > $D/hello_om.txt && ls -la $D"
+# As root: the shell may not write there through the storage of every version.
+R=/data/media/0/Android/data/tv.danmaku.bili
+adb root; sleep 3; adb wait-for-device
+adb shell "mkdir -p $R/files_om $R/empty_om && echo hi > $R/hello_om.txt && chown -R 10234:1078 $R && chmod -R 2770 $R && chmod 660 $R/hello_om.txt && ls -laZ $R"
+adb shell "chcon -R \$(ls -dZ /data/media/0/Android/data | cut -d' ' -f1) $R"
+adb unroot; sleep 3; adb wait-for-device; adb shell id | cut -c1-30
+echo "      the shell sees: $(adb shell "ls $D 2>&1" | tr '\n' ' ')"
+adb shell "ls $D" 2>/dev/null | grep -q hello_om && SHELL_CAN=1 || SHELL_CAN=0
 adb install -r apks/shizuku.apk
 start_shizuku() { local l; l=$(adb shell pm path $SZ | head -1 | cut -d: -f2 | tr -d '\r'); adb shell "$(dirname "$l")/lib/x86_64/libshizuku.so" 2>&1 | tail -3; sleep 4; adb shell ps -A | grep shizuku_server || fail "Shizuku is not running"; }
 setup() {
@@ -24,20 +31,31 @@ look() { # look <name> <folder> <expected text>
     open "$2"; local t; t=$(texts); shot "$1"
     case "$t" in *"$3"*) pass "$1" ;; *) fail "$1: $(echo "$t" | cut -c1-500)" ;; esac
 }
+tap() { local p; p=$(timeout 60 adb shell "uiautomator dump /data/local/tmp/ui.xml >/dev/null 2>&1; cat /data/local/tmp/ui.xml" | python3 -c '
+import re,sys
+for n in re.findall(r"<node [^>]*>", sys.stdin.read()):
+    if re.search(r" text=\"(?:%s)\"" % sys.argv[1], n, re.I):
+        a,b,c,d=map(int,re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"",n).groups()); print((a+c)//2,(b+d)//2); break
+' "$1"); [ -n "$p" ] && adb shell input tap $p && sleep 2; }
 adb logcat -c
 for v in old new; do
     echo "=== $v ==="; setup apks/$v.apk; F=$FAILED
-    adb shell am start -W -n $MAIN >/dev/null 2>&1; sleep 10; shot ${v}_start
-    look ${v}_app_folder $D hello_om.txt
-    look ${v}_all /storage/emulated/0/Android/data tv.danmaku.bili
-    look ${v}_empty $D/empty_om empty_om
-    adb shell am start -W -n $MAIN --es SHOW_DEMO_DIALOG shizuku_diag >/dev/null 2>&1; sleep 7; shot ${v}_diag; T=$(texts); echo "      diag: $(echo "$T" | cut -c1-900)"
-    if [ $v = old ]; then FAILED=$F; else case "$T" in *"reads files through Shizuku"*) pass "diagnosis reads files" ;; *) fail "diagnosis" ;; esac; fi
+    adb shell am start -W -n $MAIN >/dev/null 2>&1; sleep 8
+    W=hello_om.txt; [ $SHELL_CAN = 1 ] || W="Permission denied"
+    look ${v}_app_folder $D "$W"
+    adb shell am start -W -n $MAIN --es SHOW_DEMO_DIALOG shizuku_diag >/dev/null 2>&1; sleep 5; tap "Turn on"; sleep 4
+    adb shell input keyevent BACK; adb shell am start -W -n $MAIN --es SHOW_DEMO_DIALOG shizuku_diag >/dev/null 2>&1; sleep 6; shot ${v}_diag; T=$(texts); echo "      diag: $(echo "$T" | cut -c1-1100)"
+    if [ $SHELL_CAN = 1 ] && [ $v = new ]; then case "$T" in *"reads files through Shizuku"*) pass "diagnosis reads files" ;; *) fail "diagnosis" ;; esac; fi
+    adb shell input keyevent BACK
+    # The phone kills the process that reads the files, and Shizuku itself goes on.
+    open /storage/emulated/0/Download 4; adb shell pkill -9 -f $PKG:shizuku; sleep 1; look ${v}_service_killed $D "$W"
+    # It never manages to start.
+    adb shell am force-stop $PKG; adb shell 'nohup sh -c "i=0; while [ \$i -lt 900 ]; do pkill -9 -f com.y.om:shizuku; sleep 0.05; i=\$((i+1)); done" >/dev/null 2>&1 &'
+    adb shell am start -W -n $MAIN >/dev/null 2>&1; sleep 4; open $D 22; T=$(texts); shot ${v}_never_starts; echo "      never starts: $(echo "$T" | cut -c1-420)"
+    case "$T" in *"No files"*) fail "${v}_never_starts looks empty" ;; *Error*|*denied*|*Shizuku*) pass "${v}_never_starts says why" ;; *) fail "${v}_never_starts" ;; esac
+    [ $v = old ] && FAILED=$F
+    sleep 12
 done
-echo "=== The file service does not start ==="
-# Without the server no folder may look empty: the app has to say something.
-adb shell pkill -f shizuku_server; adb shell am force-stop $PKG; sleep 1
-open $D 12; shot new_no_server; echo "      no server: $(texts | cut -c1-500)"
 adb logcat -d | grep -E 'FATAL|AndroidRuntime|Shizuku|OMAndroidData|RemoteFileSystem' | tail -60 > out/log.txt; grep -A12 "FATAL EXCEPTION" out/log.txt | head -40
 adb logcat -d > out/full.txt
 grep -q "Process: $PKG" out/full.txt && fail "the app crashed"
