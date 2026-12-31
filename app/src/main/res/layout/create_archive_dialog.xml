@@ -44,6 +44,13 @@
                     android:text="@string/file_create_archive_type_7z"
                     android:visibility="@integer/create_archive_type_seven_z_visibility" />
 
+                <!-- A 7z too: it needs what that one does. -->
+                <RadioButton
+                    android:id="@+id/omRadio"
+                    style="@style/Widget.OpenManager.CreateArchiveType"
+                    android:text="@string/om_archive_type_om"
+                    android:visibility="@integer/create_archive_type_seven_z_visibility" />
+
                 <RadioButton
                     android:id="@+id/tarRadio"
                     style="@style/Widget.OpenManager.CreateArchiveType"

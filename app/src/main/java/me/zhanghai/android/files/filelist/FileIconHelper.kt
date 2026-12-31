@@ -20,7 +20,7 @@ object FileIconHelper {
 
         for (ext in arrayOf("sh", "bash", "zsh")) put(ext, R.drawable.file_sh_icon)
         for (ext in arrayOf("apk", "apks", "xapk", "apkm")) put(ext, R.drawable.file_apk_icon)
-        for (ext in arrayOf("zip", "rar", "7z", "tar", "gz", "bz2", "xz", "tgz", "zst")) {
+        for (ext in arrayOf("zip", "rar", "7z", "om", "tar", "gz", "bz2", "xz", "tgz", "zst")) {
             put(ext, R.drawable.file_archive_icon)
         }
         for (ext in arrayOf("ttf", "otf", "woff", "woff2")) put(ext, R.drawable.file_font_icon)

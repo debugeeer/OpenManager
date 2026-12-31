@@ -225,7 +225,7 @@ Funciona con Magisk, KernelSU, KernelSU Next y APatch. [Shizuku](https://shizuku
 | Tipo | Formatos |
 | :--- | :--- |
 | Comprimidos (abrir y extraer) | ZIP, 7z, RAR, TAR, GZ, BZ2, XZ, ZST, ISO, CAB |
-| Comprimidos (crear) | ZIP, 7z, TAR.XZ |
+| Comprimidos (crear) | ZIP, 7z, OM (7z), TAR.XZ |
 | Android | APK, APKS, XAPK, APKM, DEX, ARSC, XML binario, `payload.bin` |
 | Java | JAR, `.class` |
 | Documentos y libros | PDF, EPUB, FB2, DOCX, DOC, RTF, HTML, MHTML, Markdown, TXT |

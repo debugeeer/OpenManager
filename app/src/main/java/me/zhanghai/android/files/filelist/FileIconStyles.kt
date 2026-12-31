@@ -126,7 +126,7 @@ object FileIconStyles {
         mapAll(R.drawable.fileduo_key_icon, "key", "pub", "ppk", "gpg", "asc", "jks", "keystore")
         mapAll(R.drawable.fileduo_dict_icon, "mdx", "mdd")
         mapAll(R.drawable.fileduo_backup_icon, "bak", "backup", "old", "tmp", "ab")
-        mapAll(R.drawable.fileduo_7z_icon, "7z")
+        mapAll(R.drawable.fileduo_7z_icon, "7z", "om")
         mapAll(R.drawable.fileduo_rar_icon, "rar")
         mapAll(R.drawable.fileduo_tar_icon, "tar", "gz", "tgz", "bz2", "xz", "zst")
     }

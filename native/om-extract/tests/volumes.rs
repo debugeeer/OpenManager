@@ -67,11 +67,12 @@ fn numbered_volumes_of_every_format() {
         sz.push_archive_entry(sevenz_rust2::ArchiveEntry::new_file(name), Some(&data[..])).unwrap();
     }
     sz.finish().unwrap();
+    fs::copy(dir.join("w.7z"), dir.join("w.om")).unwrap();
     let entries: Vec<(&str, &[u8])> = files.iter().map(|(n, d)| (*n, &d[..])).collect();
     let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
     gz.write_all(&tar_bytes(&entries, &[])).unwrap();
     fs::write(dir.join("w.tar.gz"), gz.finish().unwrap()).unwrap();
-    for (name, format) in [("w.zip", Format::Zip), ("w.7z", Format::SevenZ), ("w.tar.gz", Format::TarGz)] {
+    for (name, format) in [("w.zip", Format::Zip), ("w.7z", Format::SevenZ), ("w.om", Format::SevenZ), ("w.tar.gz", Format::TarGz)] {
         let bytes = fs::read(dir.join(name)).unwrap();
         // Tiny first (a header across volumes), then the usual, then one that holds it all.
         for size in [997, 65_536, bytes.len() + 1] {

@@ -121,6 +121,7 @@ class ArchiveExtraFormatsAndSplitTest {
         val expected = mapOf(
             "zip" to (Archive.FORMAT_ZIP to Archive.FILTER_NONE),
             "7z" to (Archive.FORMAT_7ZIP to Archive.FILTER_NONE),
+            "om" to (Archive.FORMAT_7ZIP to Archive.FILTER_NONE),
             "tar" to (tar to Archive.FILTER_NONE),
             "tar.gz" to (tar to Archive.FILTER_GZIP),
             "tar.xz" to (tar to Archive.FILTER_XZ),
@@ -138,7 +139,10 @@ class ArchiveExtraFormatsAndSplitTest {
             assertEquals(format.name, format.format == raw, format.isSingleFile)
         }
         assertEquals(listOf(ArchiveFormat.ZIP), ArchiveFormat.entries.filter { it.isPasswordSupported })
-        assertEquals(listOf(ArchiveFormat.ZIP, ArchiveFormat.SEVEN_Z), ArchiveFormat.entries.filter { it.isSplitSupported })
+        assertEquals(
+            listOf(ArchiveFormat.ZIP, ArchiveFormat.SEVEN_Z, ArchiveFormat.OM),
+            ArchiveFormat.entries.filter { it.isSplitSupported }
+        )
     }
 
     @Test
@@ -189,7 +193,7 @@ class ArchiveExtraFormatsAndSplitTest {
         assertEquals("a", ArchiveFormat.singleFileName("a.zst"))
         assertEquals("a b.bin", ArchiveFormat.singleFileName("a b.bin.bz2"))
         assertEquals("a.iso", ArchiveFormat.singleFileName("a.iso.lz4"))
-        for (name in listOf("a.zip", "a.7z", "a.tar", "a.tar.gz", "a.TAR.xz", "a.tgz", ".gz", "..xz", "...zst", "gz")) {
+        for (name in listOf("a.zip", "a.7z", "a.om", "a.tar", "a.tar.gz", "a.TAR.xz", "a.tgz", ".gz", "..xz", "...zst", "gz")) {
             assertNull(name, ArchiveFormat.singleFileName(name))
         }
 
@@ -279,7 +283,7 @@ class ArchiveExtraFormatsAndSplitTest {
     @Test
     fun volumesOnTheStorageAreFoundByTheReader() {
         val bytes = randomBytes(12 * 1024 + 3)
-        for (archiveName in listOf("my file.7z", "my file.zip")) {
+        for (archiveName in listOf("my file.7z", "my file.om", "my file.zip")) {
             val directory = folder.newFolder()
             SplitWriteChannel(1024) {
                 File(directory, SplitNames.numberedName(archiveName, it)).outputStream().channel
@@ -474,7 +478,7 @@ class ArchiveExtraFormatsAndSplitTest {
                 val bytes = volumes.parts.single().toByteArray()
                 when {
                     // Its header is at the end: reading it as a stream is not possible.
-                    format == ArchiveFormat.SEVEN_Z -> check7z(ReadChannel(bytes))
+                    format.format == Archive.FORMAT_7ZIP -> check7z(ReadChannel(bytes))
                     format.isSingleFile -> {
                         val data = read(bytes).values.single()
                         assertArrayEquals(message, content, data)
@@ -494,7 +498,7 @@ class ArchiveExtraFormatsAndSplitTest {
             write(volumes.channel, format, CompressionLevels.NORMAL, files)
             assertTrue(volumes.parts.size > 2)
             assertTrue(volumes.parts.dropLast(1).all { it.size().toLong() == VolumeSizes.MIN })
-            if (format == ArchiveFormat.SEVEN_Z) {
+            if (format.format == Archive.FORMAT_7ZIP) {
                 check7z(volumes.joined())
             } else {
                 assertFiles(format.name, files, read(readAll(volumes.joined())))

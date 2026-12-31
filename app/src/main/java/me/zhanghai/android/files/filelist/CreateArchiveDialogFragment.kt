@@ -332,6 +332,7 @@ class CreateArchiveDialogFragment : FileNameDialogFragment() {
         private val FORMATS = mapOf(
             R.id.zipRadio to ArchiveFormat.ZIP,
             R.id.sevenZRadio to ArchiveFormat.SEVEN_Z,
+            R.id.omRadio to ArchiveFormat.OM,
             R.id.tarRadio to ArchiveFormat.TAR,
             R.id.tarGzRadio to ArchiveFormat.TAR_GZ,
             R.id.tarXzRadio to ArchiveFormat.TAR_XZ,

@@ -67,6 +67,8 @@ class SplitNamesTest {
     @Test
     fun theFolderIsNamedAfterTheArchive() {
         assertEquals("a.7z", SplitNames.archiveName("a.7z.012"))
+        assertEquals("a.om", SplitNames.archiveName("a.om.001"))
+        assertFalse(SplitNames.isVolume("a.om4.001"))
         assertEquals("a.tar.gz", SplitNames.archiveName("a.tar.gz.001"))
         assertEquals("a.rar", SplitNames.archiveName("a.part02.rar"))
         assertEquals("a.rar", SplitNames.archiveName("a.r05"))

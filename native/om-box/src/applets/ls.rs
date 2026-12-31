@@ -194,7 +194,7 @@ fn color_of(e: &Entry) -> Option<&'static str> {
                 let lower = e.name.to_string_lossy().to_ascii_lowercase();
                 let ext = lower.rsplit_once('.').map(|(_, x)| x).unwrap_or("");
                 match ext {
-                    "zip" | "tar" | "gz" | "tgz" | "zst" | "tzst" | "xz" | "bz2" | "7z" | "rar" | "apk" | "apks" | "xapk" | "jar" => "01;31",
+                    "zip" | "tar" | "gz" | "tgz" | "zst" | "tzst" | "xz" | "bz2" | "7z" | "om" | "rar" | "apk" | "apks" | "xapk" | "jar" => "01;31",
                     "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "svg" | "heic" | "mp4" | "mkv" | "webm" | "avi" | "mov" => "01;35",
                     "mp3" | "flac" | "ogg" | "opus" | "wav" | "m4a" | "aac" => "00;36",
                     _ => return None,

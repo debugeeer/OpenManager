@@ -6,6 +6,8 @@
 package me.zhanghai.android.files.filelist
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ArchiveTypeRowTest {
@@ -50,5 +52,15 @@ class ArchiveTypeRowTest {
     @Test
     fun theRowLeavesACellForTheArrow() {
         for (checked in offered) assertEquals(ArchiveTypeRow.COLUMNS - 1, row(checked).size)
+    }
+
+    @Test
+    fun theFolderOfTheAppIsNotAnArchive() {
+        assertTrue(PathNavigator.isArchiveFileName("backup.om"))
+        assertTrue(PathNavigator.isArchiveFileName("backup.OM.001"))
+        assertFalse(PathNavigator.isArchiveFileName("com.y.om"))
+        for (name in listOf("video.om4", "a.omplugin", "a.omtheme", "om")) {
+            assertFalse(name, PathNavigator.isArchiveFileName(name))
+        }
     }
 }

@@ -9,7 +9,7 @@ package me.zhanghai.android.files.filelist
 object TextFileNames {
     private val binaryExtensions = setOf(
         "ttf", "otf", "woff", "woff2", "ttc", "eot",
-        "apk", "apks", "xapk", "jar", "zip", "rar", "7z", "tar", "gz", "xz",
+        "apk", "apks", "xapk", "jar", "zip", "rar", "7z", "om", "tar", "gz", "xz",
         "dex", "so", "dll", "exe", "bin", "dat", "o", "a",
         "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "psd",
         "mp3", "ogg", "wav", "flac", "m4a", "aac",

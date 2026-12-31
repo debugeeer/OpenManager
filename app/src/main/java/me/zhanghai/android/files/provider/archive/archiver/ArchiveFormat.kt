@@ -19,6 +19,8 @@ enum class ArchiveFormat(
 ) {
     ZIP("zip", Archive.FORMAT_ZIP, Archive.FILTER_NONE),
     SEVEN_Z("7z", Archive.FORMAT_7ZIP, Archive.FILTER_NONE),
+    /** OpenManager's own extension: a 7z inside, which 7-Zip opens too. */
+    OM("om", Archive.FORMAT_7ZIP, Archive.FILTER_NONE),
     TAR("tar", Archive.FORMAT_TAR, Archive.FILTER_NONE),
     TAR_GZ("tar.gz", Archive.FORMAT_TAR, Archive.FILTER_GZIP),
     TAR_XZ("tar.xz", Archive.FORMAT_TAR, Archive.FILTER_XZ),
@@ -35,7 +37,7 @@ enum class ArchiveFormat(
         get() = this == ZIP
 
     val isSplitSupported: Boolean
-        get() = this == ZIP || this == SEVEN_Z
+        get() = this == ZIP || format == Archive.FORMAT_7ZIP
 
     /** A plain tar compresses nothing. */
     val hasLevel: Boolean

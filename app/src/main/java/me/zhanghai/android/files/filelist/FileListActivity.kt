@@ -1152,7 +1152,7 @@ open class FileListActivity : AppActivity() {
                 me.zhanghai.android.files.filejob.NativeExtractor.isMdictName(to) ->
                     me.zhanghai.android.files.filejob.NativeExtractor.FORMAT_MDICT to
                         me.zhanghai.android.libarchive.Archive.FILTER_NONE
-                to.endsWith(".7z") -> me.zhanghai.android.libarchive.Archive.FORMAT_7ZIP to
+                to.endsWith(".7z") || to.endsWith(".om") -> me.zhanghai.android.libarchive.Archive.FORMAT_7ZIP to
                     me.zhanghai.android.libarchive.Archive.FILTER_NONE
                 to.endsWith(".tar.xz") -> me.zhanghai.android.libarchive.Archive.FORMAT_TAR to
                     me.zhanghai.android.libarchive.Archive.FILTER_XZ

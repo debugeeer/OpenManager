@@ -1,7 +1,7 @@
 //! Split archives: the volumes on disk are read as one file, without joining them first.
 //!
-//! * `name.7z.001`, `.002`, … (7-Zip, also `.zip.001`, `.tar.gz.001`): the plain bytes cut in
-//!   pieces.
+//! * `name.7z.001`, `.002`, … (7-Zip, also `.om.001`, `.zip.001`, `.tar.gz.001`): the plain bytes
+//!   cut in pieces.
 //! * `name.z01`, `.z02`, …, `name.zip` (Info-ZIP, WinZip, WinRAR): offsets are counted inside
 //!   each volume, so the central directory is rewritten in memory with offsets over the whole.
 //!

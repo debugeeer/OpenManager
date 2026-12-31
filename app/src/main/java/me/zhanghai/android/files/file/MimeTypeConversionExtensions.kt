@@ -36,6 +36,7 @@ fun MimeType.Companion.guessFromExtension(extension: String): MimeType {
 private val extensionToMimeTypeOverrideMap = mapOf(
     // Archives & Packages
     "7z" to "application/x-7z-compressed",
+    "om" to "application/x-7z-compressed", // ArchiveFormat.OM
     "rar" to "application/vnd.rar",
     "tar" to "application/x-tar",
     "tgz" to "application/gzip",

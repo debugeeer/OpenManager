@@ -8,7 +8,7 @@ package me.zhanghai.android.files.provider.archive.archiver
 /**
  * The names of split (multi-volume) archives, without touching any file:
  *
- * - `name.7z.001`, `.002`, …: 7-Zip, also with zip, tar and rar.
+ * - `name.7z.001`, `.002`, …: 7-Zip, also with om, zip, tar and rar.
  * - `name.part1.rar`, `.part2.rar`, … (or `part01`, `part001`): RAR.
  * - `name.rar`, `name.r00`, `.r01`, … `.r99`, `.s00`, …: old RAR.
  * - `name.z01`, `.z02`, …, `name.zip`: ZIP (Info-ZIP, WinZip, WinRAR); the .zip is the last one.
@@ -18,7 +18,7 @@ package me.zhanghai.android.files.provider.archive.archiver
 object SplitNames {
     /** What a numbered file has to be a piece of: "movie.mp4.001" is not an archive. */
     private val ARCHIVE_EXTENSIONS = setOf(
-        "7z", "zip", "rar", "tar", "tgz", "tbz2", "txz", "gz", "bz2", "xz", "zst"
+        "7z", "om", "zip", "rar", "tar", "tgz", "tbz2", "txz", "gz", "bz2", "xz", "zst"
     )
 
     internal const val MAX_VOLUMES = 10_000

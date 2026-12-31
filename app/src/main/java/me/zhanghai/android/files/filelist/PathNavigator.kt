@@ -13,10 +13,14 @@ import me.zhanghai.android.files.util.valueCompat
 
 object PathNavigator {
     private val ARCHIVE_EXTENSIONS = setOf(
-        "zip", "apk", "jar", "tar", "gz", "tgz", "bz2", "tbz2", "xz", "txz", "zst", "lz4", "7z", "rar", "iso"
+        "zip", "apk", "jar", "tar", "gz", "tgz", "bz2", "tbz2", "xz", "txz", "zst", "lz4", "7z", "om", "rar", "iso"
     )
 
+    /** The folder with the data of this app: "com.y.om" is not an .om archive. */
+    private const val APP_DATA_FOLDER = "com.y.om"
+
     fun isArchiveFileName(name: String): Boolean {
+        if (name == APP_DATA_FOLDER) return false
         val lower = name.lowercase()
         val ext = lower.substringAfterLast('.', "")
         return ext in ARCHIVE_EXTENSIONS || SplitNames.isVolume(name) ||
@@ -102,7 +106,8 @@ object PathNavigator {
                 archiveIndex = i
                 break
             }
-            if (isArchiveFileName(canonicalSegments[i]) && i < canonicalSegments.size - 1) {
+            if (i < canonicalSegments.size - 1 && isArchiveFileName(canonicalSegments[i]) &&
+                !candidateFile.isDirectory) {
                 archiveIndex = i
                 break
             }

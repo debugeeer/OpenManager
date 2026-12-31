@@ -207,6 +207,7 @@ class DesktopInputPolicyTest {
         assertEquals(true, TextFileNames.isText("Makefile"))
         assertEquals(false, TextFileNames.isText("photo.jpg"))
         assertEquals(false, TextFileNames.isText("app.apk"))
+        assertEquals(false, TextFileNames.isText("backup.om"))
         assertNull(TextFileNames.isText("data.unknown"))
     }
 
