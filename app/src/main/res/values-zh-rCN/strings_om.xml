@@ -2957,6 +2957,9 @@
     <string name="om_usb_show_user">用户应用</string>
     <string name="om_usb_installing">正在安装 %1$d / %2$d：%3$s</string>
     <string name="om_usb_uploading">正在复制 %1$d / %2$d：%3$s</string>
+    <string name="settings_apk_installer_app_title">APK 安装方式</string>
+    <string name="settings_apk_installer_app_default">OpenManager（Shizuku、Root 或系统）</string>
+    <string name="om_apk_installer_app_missing_format">%1$s 已被卸载，改用系统安装程序</string>
     <string name="settings_installer_package_title">安装来源名称</string>
     <string name="settings_installer_package_message">使用 Root 或 Shizuku 时，从 OM 安装的应用会显示此应用为来源，例如 com.android.vending（Google Play）或 com.sec.android.app.samsungapps（Galaxy Store）。留空：由“以 Google Play 身份安装”决定。</string>
     <string name="settings_apk_extract_dir_title">APK 提取文件夹</string>

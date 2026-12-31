@@ -629,6 +629,13 @@
             android:defaultValue="@bool/pref_default_value_install_as_play"
             app:iconSpaceReserved="true" />
 
+        <ListPreference
+            android:key="@string/pref_key_apk_installer_app"
+            android:title="@string/settings_apk_installer_app_title"
+            android:defaultValue="@string/pref_default_value_apk_installer_app"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="true" />
+
         <EditTextPreference
             android:key="@string/pref_key_installer_package"
             android:title="@string/settings_installer_package_title"

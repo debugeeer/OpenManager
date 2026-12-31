@@ -133,6 +133,9 @@ class SplitApkDialogFragment : AppCompatDialogFragment() {
                 installer == ApkInstallHelper.Installer.ROOT && parentListener != null -> {
                     parentListener.installApkWithRoot(file)
                 }
+                installer == ApkInstallHelper.Installer.APP && parentListener != null -> {
+                    parentListener.installApk(file)
+                }
                 installer == ApkInstallHelper.Installer.SHIZUKU && hostActivity != null -> {
                     hostActivity.runWithProgressDialog(
                         title = hostActivity.getString(R.string.om_split_install_title),

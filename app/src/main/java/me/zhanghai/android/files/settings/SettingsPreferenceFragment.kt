@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.zhanghai.android.files.BuildConfig
 import me.zhanghai.android.files.R
+import me.zhanghai.android.files.filelist.ApkInstallerApps
 import me.zhanghai.android.files.file.formatBinaryFileSize
 import me.zhanghai.android.files.provider.root.DeadManProtectionManager
 import me.zhanghai.android.files.provider.root.DeadManProtectedRulesDialogFragment
@@ -102,6 +103,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
             }
         }
 
+        setUpApkInstallerApp()
         setUpCustomBackground()
 
         findPreference<Preference>(getString(R.string.pref_key_show_dual_app_storage))
@@ -362,6 +364,19 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         // The look may already match (e.g. "System" while the system is dark and the black
         // background is on): the screen is not recreated, so mark the new choice right away.
         refreshHub()
+    }
+
+    private fun setUpApkInstallerApp() {
+        val preference = findPreference<ListPreference>(getString(R.string.pref_key_apk_installer_app)) ?: return
+        val apps = ApkInstallerApps.find(requireContext()).toMutableList()
+        val chosen = preference.value.orEmpty()
+        if (chosen.isNotEmpty() && apps.none { it.packageName == chosen }) {
+            // Uninstalled: still shown, so that it's clear what is set.
+            apps += ApkInstallerApps.App(chosen, "", chosen)
+        }
+        preference.entries =
+            (listOf(getString(R.string.settings_apk_installer_app_default)) + apps.map { it.label }).toTypedArray()
+        preference.entryValues = (listOf("") + apps.map { it.packageName }).toTypedArray()
     }
 
     /**

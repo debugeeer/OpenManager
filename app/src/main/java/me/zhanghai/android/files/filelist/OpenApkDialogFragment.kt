@@ -333,7 +333,7 @@ class OpenApkDialogFragment : AppCompatDialogFragment() {
                         } catch (_: Exception) {}
                     }
                     .setNegativeButton(R.string.om_apk_try_install) { _, _ ->
-                        if (isShizukuAvailable && hostActivity != null) {
+                        if (installer == ApkInstallHelper.Installer.SHIZUKU && hostActivity != null) {
                             installApkWithShizuku(hostActivity, file)
                         } else {
                             capturedListener.installApk(file)
@@ -359,7 +359,7 @@ class OpenApkDialogFragment : AppCompatDialogFragment() {
                         capturedListener.uninstallAndInstallApk(targetPkg, file)
                     }
                     .setNegativeButton(R.string.om_apk_try_install) { _, _ ->
-                        if (isShizukuAvailable && hostActivity != null) {
+                        if (installer == ApkInstallHelper.Installer.SHIZUKU && hostActivity != null) {
                             installApkWithShizuku(hostActivity, file)
                         } else {
                             capturedListener.installApk(file)

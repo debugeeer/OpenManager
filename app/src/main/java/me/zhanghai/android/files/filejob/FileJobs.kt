@@ -14,6 +14,7 @@ import android.os.SystemClock
 import android.util.Log
 import com.topjohnwu.superuser.Shell
 import me.zhanghai.android.files.BuildConfig
+import me.zhanghai.android.files.filelist.ApkInstallerApps
 import me.zhanghai.android.files.provider.archive.archivePasswords
 import me.zhanghai.android.files.provider.archive.archiver.ArchiveReader
 import me.zhanghai.android.files.provider.archive.archiver.SplitNames
@@ -107,7 +108,6 @@ import me.zhanghai.android.files.provider.linux.isLinuxPath
 import me.zhanghai.android.libarchive.Archive
 import me.zhanghai.android.libarchive.ArchiveException
 import me.zhanghai.android.files.util.asFileName
-import me.zhanghai.android.files.util.createInstallPackageIntent
 import me.zhanghai.android.files.util.createIntent
 import me.zhanghai.android.files.util.createViewIntent
 import me.zhanghai.android.files.util.extraPath
@@ -2004,7 +2004,7 @@ class InstallApkJob(private val file: Path) : FileJob() {
                 // PackageInstaller only supports file URI before N.
                 Uri.fromFile(file.toFile())
             }
-            uri.createInstallPackageIntent()
+            ApkInstallerApps.createIntent(service, uri)
         }
     }
 }

@@ -28,4 +28,10 @@ class PreferredInstallerTest {
         check(Installer.SHIZUKU, shizuku = true, root = false, wantsRoot = true)
         check(Installer.ROOT, shizuku = false, root = true, wantsShizuku = true)
     }
+
+    @Test
+    fun anAppChosenInSettingsGoesFirst() {
+        assertEquals(Installer.APP, ApkInstallHelper.chooseInstaller(true, true, true, true, true))
+        assertEquals(Installer.APP, ApkInstallHelper.chooseInstaller(false, false, false, false, true))
+    }
 }

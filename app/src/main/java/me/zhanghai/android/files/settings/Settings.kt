@@ -232,6 +232,12 @@ object Settings {
         R.string.pref_default_value_installer_package
     )
 
+    /** The package of the app that installs APKs; empty: Shizuku, root or the system. */
+    val APK_INSTALLER_APP: SettingLiveData<String> = StringSettingLiveData(
+        R.string.pref_key_apk_installer_app,
+        R.string.pref_default_value_apk_installer_app
+    )
+
     /** Where Applications → Extract APK saves; empty: OM2/apks on the storage. */
     val APK_EXTRACT_DIR: SettingLiveData<String> = StringSettingLiveData(
         R.string.pref_key_apk_extract_dir,

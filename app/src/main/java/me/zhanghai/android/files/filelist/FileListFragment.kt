@@ -164,7 +164,6 @@ import me.zhanghai.android.files.util.asFileNameOrNull
 import me.zhanghai.android.files.util.checkSelfPermission
 import me.zhanghai.android.files.util.copyText
 import me.zhanghai.android.files.util.create
-import me.zhanghai.android.files.util.createInstallPackageIntent
 import me.zhanghai.android.files.util.createIntent
 import me.zhanghai.android.files.util.createManageAppAllFilesAccessPermissionIntent
 import me.zhanghai.android.files.util.createSendStreamIntent
@@ -3690,7 +3689,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     override fun installApk(file: FileItem) {
-        if (ApkInstallHelper.isSplitApkBundleName(file.name)) {
+        if (ApkInstallHelper.isSplitApkBundleName(file.name) && !ApkInstallerApps.isChosen()) {
             val hostActivity = activity as? FragmentActivity
             if (hostActivity != null) {
                 hostActivity.runWithProgressDialog(
@@ -3716,7 +3715,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             if (path.isLinuxPath) Uri.fromFile(path.toFile()) else null
         }
         if (uri != null) {
-            startActivitySafe(uri.createInstallPackageIntent())
+            startActivitySafe(ApkInstallerApps.createIntent(requireContext(), uri))
         } else {
             FileJobService.installApk(path, requireContext())
         }
@@ -4934,7 +4933,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         } else {
             Uri.fromFile(file)
         }
-        startActivitySafe(uri.createInstallPackageIntent())
+        startActivitySafe(ApkInstallerApps.createIntent(requireContext(), uri))
     }
 
     companion object {

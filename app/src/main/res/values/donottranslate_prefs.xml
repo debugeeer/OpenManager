@@ -244,6 +244,8 @@
     <bool name="pref_default_value_install_as_play">false</bool>
     <string name="pref_key_installer_package">key_installer_package</string>
     <string name="pref_default_value_installer_package"></string>
+    <string name="pref_key_apk_installer_app">key_apk_installer_app</string>
+    <string name="pref_default_value_apk_installer_app"></string>
     <string name="pref_key_apk_extract_dir">key_apk_extract_dir</string>
     <string name="pref_key_navigation_titles">key_navigation_titles</string>
     <string name="pref_default_value_navigation_titles"></string>

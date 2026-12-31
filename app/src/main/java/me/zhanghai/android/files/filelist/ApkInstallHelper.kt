@@ -200,22 +200,28 @@ object ApkInstallHelper {
         return ShizukuManager.ready()
     }
 
-    enum class Installer { SHIZUKU, ROOT, SYSTEM }
+    enum class Installer { SHIZUKU, ROOT, SYSTEM, APP }
 
     /** What installs an APK when the person does not say with what, as Settings describes it. */
     fun preferredInstaller(): Installer = chooseInstaller(
         isShizukuAvailable(), isRootAvailable(),
         me.zhanghai.android.files.settings.Settings.USE_SHIZUKU_INSTALL.valueCompat,
-        me.zhanghai.android.files.settings.Settings.USE_ROOT_INSTALL.valueCompat
+        me.zhanghai.android.files.settings.Settings.USE_ROOT_INSTALL.valueCompat,
+        ApkInstallerApps.isChosen()
     )
 
-    /** Shizuku, then root, then the system; turning on only one of them in Settings puts it first. */
+    /**
+     * The app chosen in Settings; without one, Shizuku, then root, then the system: turning on only
+     * one of them in Settings puts it first.
+     */
     internal fun chooseInstaller(
         hasShizuku: Boolean,
         hasRoot: Boolean,
         prefersShizuku: Boolean,
-        prefersRoot: Boolean
+        prefersRoot: Boolean,
+        hasChosenApp: Boolean = false
     ): Installer = when {
+        hasChosenApp -> Installer.APP
         hasRoot && prefersRoot && !prefersShizuku -> Installer.ROOT
         hasShizuku -> Installer.SHIZUKU
         hasRoot -> Installer.ROOT
