@@ -10716,6 +10716,8 @@ md_menu=$(find_contains "Extract archive" >/dev/null && echo yes || echo no)
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell am start -W -n "$MAIN" --es SHOW_DEMO_DIALOG create_archive --es DEMO_FILE "$M/out/v2.0-utf16-enc_mdx/v2.0-utf16-enc.txt" >/dev/null 2>&1; sleep 4
 md_radio=no; md_name=""
+# It is one of the formats behind the arrow.
+pos=$(node_center_by_id moreTypesButton) && adb shell input tap $pos; sleep 1
 if pos=$(find_text "MDict"); then
     md_radio=yes
     adb shell input tap $pos; sleep 1
@@ -11746,23 +11748,25 @@ adb shell am force-stop $PKG; sleep 1
 adb shell am start -W -n "$MAIN" --es SHOW_DEMO_DIALOG create_archive --es DEMO_FILE $L/src >/dev/null 2>&1; sleep 6
 shot 95a_create_archive_level
 if node_with levelEdit Normal >/dev/null || find_contains "Compression level" >/dev/null; then
-    pos=$(find_contains "Normal") && adb shell input tap $pos; sleep 2
+    # The tap closes the keyboard, the dialog moves to the middle and then the list opens.
+    pos=$(find_contains "Normal") && adb shell input tap $pos; sleep 4
     shot 95b_create_archive_level_list
-    # The list opens above the field (the keyboard is up): Store … Normal show, the rest scroll.
-    # The popup list may be missing from the dump: the screenshot shows it, the saved level
-    # below proves the choice.
-    if find_contains "Store" >/dev/null && find_contains "Fastest" >/dev/null; then
-        pass "the Create archive dialog offers the compression levels (see 95a/95b)"
+    # The list is a popup, which is not in the UI dump: where it is now comes from the window
+    # manager. Fast is the third of its six levels, all of them the same height.
+    lvl_popup=$(adb shell dumpsys window 2>/dev/null | tr -d '\r' | python3 -c '
+import re, sys
+for s in re.split(r"(?m)^\s*Window #\d+ ", sys.stdin.read())[1:]:
+    if "PopupWindow:" in s.split("\n")[0]:
+        m = re.search(r"\b(?:mFrame|frame)=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", s)
+        if m:
+            x1, y1, x2, y2 = map(int, m.groups())
+            print((x1 + x2) // 2, y1 + (y2 - y1) * 5 // 12)
+            break')
+    if [ -n "$lvl_popup" ]; then
+        pass "one tap opens the list of compression levels (see 95a/95b)"
+        adb shell input tap $lvl_popup
     else
-        log "      the level list is not in the UI dump (popup window); see 95b_create_archive_level_list"
-    fi
-    if pos=$(find_text "Fast" "Rápido"); then
-        adb shell input tap $pos
-    else
-        # The list popup may not be in the dump: pick the third level with the keys.
-        log "      level list not in the dump: choosing Fast with the arrow keys"
-        for _ in 1 2 3; do adb shell input keyevent KEYCODE_DPAD_DOWN; done
-        adb shell input keyevent KEYCODE_ENTER
+        fail "the list of compression levels did not open (see 95b_create_archive_level_list)"
     fi
     sleep 1
     pos=$(find_text "OK" "Aceptar") && adb shell input tap $pos; sleep 6
