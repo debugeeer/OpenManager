@@ -8,7 +8,7 @@ for v in old new; do
     echo "=== $v ==="; F=$FAILED; adb uninstall $PKG >/dev/null 2>&1; adb install -r -t apks/$v.apk | tail -1
     for p in READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p >/dev/null 2>&1; done
     adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE allow
-    adb shell rm -rf /sdcard/om_n; adb push in /sdcard/om_n >/dev/null; adb shell am start -W -n $MAIN >/dev/null 2>&1; sleep 8
+    adb shell rm -rf /sdcard/om_n; adb shell mkdir -p /sdcard/om_n; adb push in/. /sdcard/om_n/ >/dev/null; adb shell ls /sdcard/om_n | tr "\n" " "; echo; adb shell am start -W -n $MAIN >/dev/null 2>&1; sleep 8
     for a in gbk.zip gbk.tar utf8.zip ru.zip; do
         case $a in ru.zip) W1='Документы и письма.txt'; W2='Инструкция по установке.txt' ;; *) W1='中文文件夹/说明文档.txt'; W2='安装方法.txt' ;; esac
         O=/storage/emulated/0/om_n/x_${a/./_}; adb shell mkdir -p $O
