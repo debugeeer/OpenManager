@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # The LocalSend plugin against the real LocalSend: sends, receives, rests.
 set -u; . ./lib.sh
+# What goes on behind keeps the job open.
+trap 'sudo pkill socat; pkill -f tui.py; pkill localsend; docker kill slow >/dev/null 2>&1' EXIT
 adb() { timeout 60 "$(which adb)" "$@"; }
 ID=org.openmanager.localsend; SCREEN=$PKG/me.zhanghai.android.files.extensions.OmPluginScreenActivity
 CLI=$PWD/$(find cli -type f -name 'localsend*' | head -1); chmod +x $CLI
@@ -33,7 +35,7 @@ quiet; adb logcat -c
 
 echo "=== What is sent is chosen in the list"
 view file:///storage/emulated/0/lst; sleep 4; quiet; hold text fotos; has "a folder can be sent" "Send with LocalSend"; shot menu
-tap text "Send with LocalSend"; has "its files are counted" "121 files" 15; shot chosen; echo "      $(echo "$t" | cut -c1-400)"
+tap text "Send with LocalSend"; has "its files are counted" "Files: 121" 15; shot chosen; echo "      $(echo "$t" | cut -c1-400)"
 
 echo "=== To the real one"
 mkdir -p dest; (cd dest; timeout 150 python3 ../tui.py $CLI 140 --alias Real --destination $PWD > ../tui.out 2>&1) & sleep 2
@@ -42,15 +44,15 @@ find_tap "By address"; shot address; type_in 10.0.2.2; wait_text Real 8 || { fin
 tap text Real; has "the folder is sent" "Done" 25; shot sent; echo "      $(echo "$t" | cut -c1-500)"
 # The console one leaves them all together: the folders are for the app.
 (cd files/fotos && find . -type f -exec md5sum {} +) | sed "s#\./.*/#./#" | sort > a.txt; (cd dest && find . -name "*.txt" ! -name tui.txt -exec md5sum {} +) | sed "s#\./.*/#./#" | sort > b.txt; cmp a.txt b.txt && pass "the real one has the whole folder" || fail "the folder is not equal"
-view file:///storage/emulated/0/lst; sleep 3; hold text grande.bin; tap text "Send with LocalSend"; wait_text Real 20; has "one file is chosen" "1 files" 8
-tap text Real; sleep 1; echo "      while sending: $(locks | tr '\n' ' ' | cut -c1-300)"; shot sending; adb shell input keyevent 3; sleep 12
+view file:///storage/emulated/0/lst; sleep 3; hold text grande.bin; tap text "Send with LocalSend"; wait_text Real 20; has "one file is chosen" "Files: 1 " 8
+n=0; for i in 1 2 3 4 5 6 7 8; do n=$i; tap text Real && break; sleep 1; done; echo "      chosen after $n tries"; sleep 1; echo "      while sending: $(locks | tr '\n' ' ' | cut -c1-300)"; shot sending; adb shell input keyevent 3; sleep 12
 cmp files/grande.bin dest/grande.bin && pass "60 MB with the screen closed" || fail "the big one is not equal: $(ls -l dest)"
 sleep 2; [ -z "$(adb shell dumpsys activity services $PKG | grep -m1 'OmPluginService')" ] && pass "the service ended with the delivery" || fail "the service goes on: $(adb shell dumpsys activity services $PKG | grep OmPluginService | head -3)"
 [ -z "$(locks)" ] && pass "nothing is kept awake" || fail "awake: $(locks)"
 view file:///storage/emulated/0/lst/cosas.zip/fotos 2>/dev/null; pkill -f tui.py; pkill localsend; sleep 1
 
 echo "=== From the real one"
-adb forward tcp:15317 tcp:53317; sudo socat TCP-LISTEN:53317,bind=172.17.0.1,fork,reuseaddr TCP:127.0.0.1:15317 & sleep 1
+adb forward tcp:15317 tcp:53317; sudo socat TCP-LISTEN:53317,bind=172.17.0.1,fork,reuseaddr TCP:127.0.0.1:15317 >/dev/null 2>&1 & sleep 1
 real() { timeout ${T:-60} docker run --rm -v $PWD:/w -w /w ubuntu:24.04 /w/${CLI#$PWD/} "$@" 2>&1 | tail -c 300 | sed 's/\x1b\[[0-9;?]*[A-Za-z]/ /g'; }
 open; top; real send --to 172.17.0.1 files/fotos/1.txt > off.txt; echo "      while it is off: $(cat off.txt | tr '\n' ' ')"; adb shell ls /sdcard/Download/LocalSend 2>/dev/null | grep -q 1.txt && fail "it received while off" || pass "nothing comes in while it is off"
 tap text Receive; has "receiving is on" "Ready to receive" 10; shot on; echo "      locks waiting: $(locks) | multicast: $(multicast)"
