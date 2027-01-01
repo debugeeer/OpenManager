@@ -1,0 +1,18 @@
+name: Rust quick
+on: {push: {branches: [ci/rust]}}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with: {workspaces: native/om-extract}
+      - run: cd native/om-extract && cargo test --test extract --lib 2>&1 | tail -80; exit ${PIPESTATUS[0]}
+      - name: The same with 7-Zip
+        run: |
+          cd native/om-extract
+          sudo apt-get -qq install -y p7zip-full >/dev/null
+          mkdir -p /tmp/s/d && echo hola > /tmp/s/a.txt && head -c 3000000 /dev/urandom > /tmp/s/d/b.bin
+          (cd /tmp/s && 7z a -bso0 -mhe=on -pclave /tmp/he.7z . && 7z a -bso0 -pclave /tmp/h.7z .)
+          cargo test --test real -- --nocapture 2>&1 | tail -30; exit ${PIPESTATUS[0]}
