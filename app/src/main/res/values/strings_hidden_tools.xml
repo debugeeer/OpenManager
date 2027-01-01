@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (c) 2026 OpenManager
+  ~ All Rights Reserved.
+  -->
+<resources>
+    <string name="om_tools_hidden">“%1$s” is hidden. Hold “Tools” to bring it back.</string>
+    <string name="om_tools_none_hidden">No tool is hidden. Hold one to hide it.</string>
+    <string name="om_tools_restore_title">Show these tools again?</string>
+    <string name="om_tools_restore">Restore</string>
+</resources>

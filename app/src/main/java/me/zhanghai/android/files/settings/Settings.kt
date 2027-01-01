@@ -270,6 +270,12 @@ object Settings {
         R.array.pref_default_value_drawer_hidden_items
     )
 
+    /** Entries of the Tools menu of a file that the user took off; see MtFileMenuHelper. */
+    val FILE_TOOLS_HIDDEN: SettingLiveData<Set<String>> = StringSetSettingLiveData(
+        R.string.pref_key_file_tools_hidden,
+        R.array.pref_default_value_file_tools_hidden
+    )
+
     /** OM's own touch vibrations (selecting, long presses); see Haptics. */
     val VIBRATE_ON_TOUCH: SettingLiveData<Boolean> = BooleanSettingLiveData(
         R.string.pref_key_vibrate_on_touch,

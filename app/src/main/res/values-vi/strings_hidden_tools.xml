@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (c) 2026 OpenManager
+  ~ All Rights Reserved.
+  -->
+<resources>
+    <string name="om_tools_hidden">Đã ẩn “%1$s”. Nhấn giữ “Công cụ” để hiện lại.</string>
+    <string name="om_tools_none_hidden">Không có công cụ nào bị ẩn. Nhấn giữ một công cụ để ẩn.</string>
+    <string name="om_tools_restore_title">Hiện lại các công cụ này?</string>
+    <string name="om_tools_restore">Khôi phục</string>
+</resources>

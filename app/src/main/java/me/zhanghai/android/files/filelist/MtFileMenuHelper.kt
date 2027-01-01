@@ -24,23 +24,31 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatDialog
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.view.children
 import androidx.core.view.isVisible
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import me.zhanghai.android.files.R
 import me.zhanghai.android.files.extensions.OmPluginActionUi
 import me.zhanghai.android.files.extensions.OmPluginManager
 import me.zhanghai.android.files.extensions.OmRunnerKind
 import me.zhanghai.android.files.file.FileItem
 import me.zhanghai.android.files.file.fileSize
-import me.zhanghai.android.files.fileproperties.SelectionPropertiesDialogFragment
-import me.zhanghai.android.files.linux.OmToolUi
 import me.zhanghai.android.files.file.formatMtDate
 import me.zhanghai.android.files.file.formatSelectionSize
+import me.zhanghai.android.files.fileproperties.SelectionPropertiesDialogFragment
+import me.zhanghai.android.files.linux.OmToolUi
 import me.zhanghai.android.files.provider.archive.isArchivePath
 import me.zhanghai.android.files.provider.linux.isLinuxPath
+import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.theme.custom.OpenManagerPalette
 import me.zhanghai.android.files.ui.bindToLifecycle
 import me.zhanghai.android.files.ui.dismissSafely
+import me.zhanghai.android.files.util.showToast
 import me.zhanghai.android.files.util.startActivitySafe
+import me.zhanghai.android.files.util.valueCompat
 import me.zhanghai.android.files.viewer.classfile.ClassFileActions
 import me.zhanghai.android.files.webaccess.WebAccessActivity
 
@@ -747,6 +755,61 @@ object MtFileMenuHelper {
             toolVerifySignature.isVisible = false
         }
 
+        setUpHiddenTools(view) {
+            dialog.dismissSafely()
+            showToolsMenu(fragment, file, targetFiles)
+        }
         dialog.show()
+    }
+
+    /** Holding a tool takes it off the list, and holding the title brings them all back. */
+    private fun setUpHiddenTools(view: View, onRestored: () -> Unit) {
+        val context = view.context
+        val rows = view.findViewById<ViewGroup>(R.id.layoutTools).children.toList()
+        fun keyOf(row: View): String = context.resources.getResourceEntryName(row.id)
+        fun labelOf(row: View): CharSequence =
+            (row as ViewGroup).children.filterIsInstance<TextView>().first().text
+        val hidden = Settings.FILE_TOOLS_HIDDEN.valueCompat
+        for (row in rows) {
+            if (keyOf(row) in hidden) row.isVisible = false
+            if (!row.isEnabled) {
+                // A disabled view can't be held, and the tools that are never of use are these.
+                row.isEnabled = true
+                row.isClickable = false
+                ViewCompat.setAccessibilityDelegate(row, object : AccessibilityDelegateCompat() {
+                    override fun onInitializeAccessibilityNodeInfo(
+                        host: View,
+                        info: AccessibilityNodeInfoCompat
+                    ) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        info.isEnabled = false
+                    }
+                })
+            }
+            row.setOnLongClickListener {
+                Settings.FILE_TOOLS_HIDDEN.putValue(Settings.FILE_TOOLS_HIDDEN.valueCompat + keyOf(row))
+                row.isVisible = false
+                context.showToast(context.getString(R.string.om_tools_hidden, labelOf(row)))
+                true
+            }
+        }
+        view.findViewById<View>(R.id.tvToolsTitle).setOnLongClickListener {
+            val names = Settings.FILE_TOOLS_HIDDEN.valueCompat.let { keys -> rows.filter { keyOf(it) in keys } }
+                .joinToString("\n") { "• ${labelOf(it)}" }
+            if (names.isEmpty()) {
+                context.showToast(R.string.om_tools_none_hidden)
+            } else {
+                MaterialAlertDialogBuilder(context)
+                    .setTitle(R.string.om_tools_restore_title)
+                    .setMessage(names)
+                    .setPositiveButton(R.string.om_tools_restore) { _, _ ->
+                        Settings.FILE_TOOLS_HIDDEN.putValue(emptySet())
+                        onRestored()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+            true
+        }
     }
 }
