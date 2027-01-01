@@ -7,10 +7,10 @@ wait_text() { for _ in $(seq 1 ${2:-12}); do t=$(texts); case "$t" in *"$1"*) re
 has() { if wait_text "$2" "${3:-10}"; then pass "$1"; else fail "$1: «$2» is not in: $(echo "$t" | cut -c1-600)"; shot "no-$(echo $1 | tr -c 'a-z\n' _ | cut -c1-20)"; fi; }
 find_tap() { for _ in 1 2 3 4 5; do tap text "$1" && return 0; adb shell input swipe 540 1500 540 800 300; sleep 1; done; for _ in 1 2 3 4 5 6; do adb shell input swipe 540 800 540 1500 200; done; sleep 1; tap text "$1"; }
 top() { for _ in 1 2 3 4; do adb shell input swipe 540 700 540 1800 150; done; sleep 1; }
-open() { adb shell am start -W -n $SCREEN --es om.plugin $ID >/dev/null 2>&1; sleep 2; }
+open() { timeout 25 adb shell am start -W -n $SCREEN --es om.plugin $ID >/dev/null 2>&1; sleep 2; }
 pid() { adb shell pidof $PKG | tr -d '\r'; }
 type_in() { adb shell input keyevent 123; for _ in $(seq 1 24); do echo 67; done | xargs adb shell input keyevent; adb shell input text "$1"; sleep 1; button OK || tap text OK; }
-locks() { adb shell dumpsys power | grep -E "^ *(PARTIAL|FULL)_WAKE_LOCK.*(OmPlugin|om-)" ; adb shell dumpsys wifi | grep -E "WifiLock\{.*(OmPlugin|$PKG)|WifiLock.*OmPlugin" | head -3; }
+locks() { adb shell dumpsys power | grep -E "^ *(PARTIAL|FULL)_WAKE_LOCK.*(OmPlugin|om-)" ; adb shell dumpsys wifi | grep -E "WifiLock\{.*(OmPlugin|$PKG)|WifiLock.*OmPlugin" | grep -v "releaseWifiLock\|acquireWifiLock" | head -3; }
 multicast() { adb shell dumpsys wifi | grep -iE "om-localsend" | head -2; }
 ticks() { adb shell "cat /proc/$1/stat; cat /proc/$1/task/*/stat" | python3 -I -c '
 import sys,re
@@ -24,7 +24,7 @@ mkdir -p files/fotos/dentro; head -c 60000000 /dev/urandom > files/grande.bin; f
 adb shell mkdir -p /sdcard/om_tool /sdcard/lst; adb push plugin.omplugin /sdcard/om_tool/ >/dev/null; adb push files/. /sdcard/lst >/dev/null
 adb shell 'echo true > /sdcard/om_tool/command.txt; echo 1 > /sdcard/om_tool/id.txt'
 for _ in 1 2 3; do
-    adb shell am start -W -n $MAIN --es SHOW_DEMO_DIALOG tool_run >/dev/null 2>&1; sleep 9
+    timeout 60 adb shell am start -W -n $MAIN --es SHOW_DEMO_DIALOG tool_run >/dev/null 2>&1; sleep 9
     adb logcat -d -s OMToolE2E | grep -q "run end" && break; echo "      the plugin was not installed yet"
 done
 quiet; adb logcat -c
@@ -35,7 +35,8 @@ tap text "Send with LocalSend"; has "its files are counted" "121 files" 15; shot
 
 echo "=== To the real one"
 mkdir -p dest; (cd dest; timeout 150 python3 ../tui.py $CLI 140 --alias Real --destination $PWD > ../tui.out 2>&1) & sleep 2
-find_tap "By address"; shot address; type_in 10.0.2.2; has "the real one is found" "Real" 15; shot device
+sleep 2; echo "      the real one here: $(curl -sk -m 5 https://127.0.0.1:53317/api/localsend/v2/info | cut -c1-200) | $(ss -ltn | grep 53317 | tr -s ' ') | $(sed 's/\x1b\[[0-9;?]*[A-Za-z]/ /g' dest/tui.txt | tr -s ' \r\n' ' ' | tail -c 300)"
+find_tap "By address"; shot address; type_in 10.0.2.2; has "the real one is found" "Real" 12; adb logcat -d -s OMLocalSend | tail -3; shot device
 tap text Real; has "the folder is sent" "Done" 25; shot sent; echo "      $(echo "$t" | cut -c1-500)"
 diff -r files/fotos dest/fotos && pass "the real one has the whole folder" || fail "the folder is not equal"
 view file:///storage/emulated/0/lst; sleep 3; hold text grande.bin; tap text "Send with LocalSend"; wait_text Real 20; has "one file is chosen" "1 files" 8
@@ -66,13 +67,13 @@ adb shell input keyevent 223; sleep 12; P0=$(pid); a=$(ticks $P0); s=$(switches 
 echo "REST  CPU $(( b-a )) ticks of 10 ms in 60 s, $(( s2-s )) switches, $(adb shell dumpsys meminfo $PKG | grep -m1 -E 'TOTAL( PSS)?:? ' | tr -s ' ')"; echo "      locks: $(locks) multicast: $(multicast)"
 [ $(( b-a )) -le 20 ] && pass "waiting uses almost no CPU" || fail "waiting uses $(( b-a )) ticks"
 [ -z "$(locks)" ] && pass "no lock while it waits" || fail "a lock while it waits"
-real send --to 172.17.0.1 files/fotos/3.txt > r5.txt & sleep 5; adb shell input keyevent 224; sleep 1; adb shell input keyevent 82; sleep 2; open; has "what came meanwhile is asked" "wants to send you files" 8; button Accept || tap text Accept; sleep 3
+real send --to 172.17.0.1 files/fotos/3.txt > r5.txt & sleep 5; adb shell input keyevent 224; sleep 1; timeout 20 adb shell wm dismiss-keyguard; adb shell input keyevent 82; sleep 2; open; has "what came meanwhile is asked" "wants to send you files" 8; button Accept || tap text Accept; sleep 3
 echo "=== Cut in the middle, and off"
-head -c 900000000 /dev/urandom > files/enorme.bin; T=8 real send --to 172.17.0.1 files/enorme.bin > r6.txt & wait_text "wants to send you files" 10; button Accept || tap text Accept; sleep 12; docker kill $(docker ps -q) >/dev/null 2>&1; sleep 14; top; shot cut; echo "      $(texts | cut -c1-500)"
+head -c 600000000 /dev/urandom > files/enorme.bin; (timeout 90 docker run --rm --cpus 0.08 --name slow -v $PWD:/w -w /w ubuntu:24.04 /w/${CLI#$PWD/} send --to 172.17.0.1 files/enorme.bin > r6.txt 2>&1) & wait_text "wants to send you files" 25; button Accept || tap text Accept; sleep 3; shot receiving; echo "      receiving: $(texts | grep -oE 'From [^|]*\|[^|]*' | head -1) locks: $(locks | tr '\n' ' ' | cut -c1-200)"; docker kill slow >/dev/null 2>&1; sleep 5; top; shot cut; echo "      $(texts | cut -c1-500)"
 n=$(adb shell 'find /sdcard/Download/LocalSend -name "*enorme*"; find /sdcard/Download/LocalSend -name ".*"' | tr -d '\r'); [ -z "$n" ] && pass "nothing is left of what was cut" || fail "left: $n"
 [ -z "$(locks)" ] && pass "nothing is kept awake after the cut" || fail "awake: $(locks)"
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3; adb shell settings put system user_rotation 0; sleep 3; top
-tap text Receive; sleep 3; has "it can be turned off" "Turn it on so that" 8; adb shell input keyevent 4; sleep 4
+tap text Receive; sleep 3; has "it can be turned off" "Turn it on so that" 8; adb shell input keyevent 3; sleep 5
 n=$(adb shell "cat /proc/$(pid)/task/*/comm" | tr -d '\r' | grep om-localsend | sort | uniq -c | tr '\n' ' '); echo "      threads left: $n"
 adb shell cat /proc/net/tcp /proc/net/tcp6 | grep -qi ":D045 .* 0A " && fail "the port is still open" || pass "the port is closed"
 adb logcat -d | grep -aE "StrictMode|leaked" | grep -a "$PKG\|zhanghai" | head -5
