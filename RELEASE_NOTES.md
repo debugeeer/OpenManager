@@ -1,3 +1,20 @@
+# OpenManager v3.8.42: 7z con los nombres cifrados, fotos parecidas y propiedades de varias carpetas
+
+### 🔐 7z con contraseña (#62)
+- **Los 7z con los nombres de archivo cifrados ya se abren:** la app pide la contraseña y muestra su contenido. Antes salía «Seek error».
+- **Los archivos de cualquier 7z cifrado se pueden abrir y ver** sin extraerlo todo, y al extraerlo se pide la contraseña una sola vez.
+- Si la contraseña no es la correcta, el diálogo lo dice y deja probar otra, también con los ZIP.
+
+### 🖼️ Archivos duplicados (#60)
+- **Vista previa:** cada copia lleva su miniatura. Al tocarla se abre a pantalla completa y se pasa de una copia a otra para compararlas.
+- **Modo nuevo «Fotos y vídeos parecidos»:** encuentra la misma imagen con otro tamaño, calidad o formato, y también vídeos. Muestra la resolución y el peso de cada uno. No marca nada por su cuenta: tú eliges qué eliminar.
+
+### 📁 Propiedades (#56)
+- **Propiedades de varios archivos y carpetas a la vez:** cuántos son, cuánto ocupan en total y cuánto ocupa cada uno.
+
+### 🌐 SMB (#45)
+- **Descargas más rápidas desde servidores que trabajan con bloques de 64 KB:** en la prueba con 20 ms de latencia pasan de 11 a 37 MB/s. Con los servidores que aceptan bloques de 1 MB la velocidad es la misma que antes.
+
 # OpenManager v3.8.41: OM Music, un reproductor de YouTube Music, y color de fondo
 
 ### 🎵 OM Music (#55)
