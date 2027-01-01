@@ -31,6 +31,7 @@ import me.zhanghai.android.files.extensions.OmPluginManager
 import me.zhanghai.android.files.extensions.OmRunnerKind
 import me.zhanghai.android.files.file.FileItem
 import me.zhanghai.android.files.file.fileSize
+import me.zhanghai.android.files.fileproperties.SelectionPropertiesDialogFragment
 import me.zhanghai.android.files.linux.OmToolUi
 import me.zhanghai.android.files.file.formatMtDate
 import me.zhanghai.android.files.file.formatSelectionSize
@@ -286,13 +287,12 @@ object MtFileMenuHelper {
 
         // 7. Properties
         val btnProperties = view.findViewById<LinearLayout>(R.id.btnProperties)
-        if (!isSingleFile) {
-            btnProperties.alpha = 0.4f
-            btnProperties.isEnabled = false
-        } else {
-            btnProperties.setOnClickListener {
-                dialog.dismissSafely()
+        btnProperties.setOnClickListener {
+            dialog.dismissSafely()
+            if (isSingleFile) {
                 fragment.showPropertiesDialog(file)
+            } else {
+                SelectionPropertiesDialogFragment.show(targetFiles, fragment)
             }
         }
 
