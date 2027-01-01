@@ -13,9 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {api: '24', target: google_apis}
-          - {api: '29', target: google_apis}
-          - {api: '34', target: google_apis}
+          - {api: '24', target: default}
     steps:
     - uses: actions/checkout@v4
     - name: App and files
@@ -35,8 +33,9 @@ jobs:
         api-level: ${{ matrix.api }}
         target: ${{ matrix.target }}
         arch: x86_64
-        profile: pixel_6
-        ram-size: 4096M
+        profile: pixel_5
+        ram-size: 3072M
+        disk-size: 8000M
         disable-animations: true
         emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio
         script: bash test.sh

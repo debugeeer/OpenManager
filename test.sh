@@ -53,7 +53,7 @@ for n in re.findall(r"<node [^>]*>", sys.stdin.read()):
 adb shell input swipe $p $p 1200; sleep 3; shot 8-menu; echo "      menu: $(texts)"
 retry Tools; sleep 3; shot 8b-tools; echo "      tools: $(texts)"
 retry 'Extract.*|EXTRACT.*'; sleep 4; shot 9-extract; echo "      extract: $(texts)"
-[ -n "$(byid passwordEdit)" ] || { tap 'OK|EXTRACT|Extract'; sleep 5; }
+adb shell input tap $(byid action_paste); sleep 5
 shot 10-extract-password; type_password clave; sleep 8; shot 11-extracted
 adb shell find /sdcard/om42 -name grande.bin | tee out/found.txt
 f=$(head -1 out/found.txt | tr -d '\r'); [ -n "$f" ] && [ "$(adb shell md5sum "$f" | cut -d' ' -f1)" = "$(md5sum in/docs/grande.bin | cut -d' ' -f1)" ] && pass "extracted whole, with one question" || fail "not extracted: $(texts)"
