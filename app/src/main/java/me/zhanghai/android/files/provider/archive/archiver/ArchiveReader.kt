@@ -347,6 +347,8 @@ object ArchiveReader {
             }
         } catch (e: Exception) {
             if (e.isFinalArchiveError) throw e
+            // Nothing below reads a 7z: in order it only ends in "Seek error", whatever is wrong.
+            if (EncryptedSevenZip.isSevenZip(source.files.first())) return readSevenZipEntries(source, passwords, e)
             // If reading entries failed (for example, channel mode opened, but readEntry failed
             // due to central directory seek issues, Zip64 seek incompatibility, or an appended OTA/ROM
             // signature block), fall back to pure sequential streaming mode to read the entries.
@@ -371,6 +373,25 @@ object ArchiveReader {
             }
         }
     }
+
+    /** [error]: what libarchive says, which does not decrypt the list of a 7z. */
+    private fun readSevenZipEntries(
+        source: Source,
+        passwords: List<String>,
+        error: Exception
+    ): List<ReadArchive.Entry> {
+        if (EncryptedSevenZip.canRead(source.file)) return EncryptedSevenZip.readEntries(source.file, passwords)
+        throw encryptedSevenZipError(source, error)
+    }
+
+    /** One that is not on the phone cannot be decrypted from there. */
+    private fun encryptedSevenZipError(source: Source, error: Exception): Exception =
+        if (error.message.orEmpty().contains("encrypted", ignoreCase = true)) {
+            FileSystemException(source.file.toString(), null, context.getString(R.string.om_archive_7z_encrypted_remote))
+                .apply { initCause(error) }
+        } else {
+            error
+        }
 
     private fun tryReadingEntriesViaStream(
         source: Source,
@@ -484,6 +505,10 @@ object ArchiveReader {
         val source = sourceOf(file)
         val charset = entry.nameCharset ?: archiveFileNameCharset
         openIndexedZipEntry(source, entry, charset)?.let { return it }
+        if (entry.isEncrypted && EncryptedSevenZip.isSevenZip(source.files.first())) {
+            if (EncryptedSevenZip.canRead(file)) return EncryptedSevenZip.newInputStream(file, passwords, entry)
+            throw FileSystemException(file.toString(), null, context.getString(R.string.om_archive_7z_encrypted_remote))
+        }
         val stream = try {
             openEntryInputStream(source, passwords, entry, charset, forceStreamMode = false)
         } catch (e: Exception) {

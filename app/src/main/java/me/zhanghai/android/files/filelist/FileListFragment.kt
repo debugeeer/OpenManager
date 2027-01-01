@@ -294,6 +294,9 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
 
     private var pendingSafIsObb = false
     private var lastPromptedSafPath: Path? = null
+
+    /** The one whose password was asked for on its own; none once a folder opens. */
+    private var lastAskedArchive: Path? = null
     private var pendingHighlightPath: String? = null
     private var pendingHighlightKeepScroll = false
     private val highlightHandler = Handler(Looper.getMainLooper())
@@ -1482,6 +1485,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
 
     private fun onFileListChanged(stateful: Stateful<List<FileItem>>) {
         if (stateful is Failure && leaveGoneArchive(currentPath)) return
+        if (stateful is Success) lastAskedArchive = null
         val files = stateful.value
         val isSearching = viewModel.searchState.isSearching
         val isLoading = stateful is Loading
@@ -1725,6 +1729,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                         binding.btnErrorAction.setText(R.string.om_enc_password_hint)
                         binding.btnErrorAction.setIconResource(R.drawable.lock_icon_white_24dp)
                         binding.btnErrorAction.setOnClickListener { askArchivePassword(throwable) }
+                        // Once: who cancels still has the button. Not for the other panel too.
+                        val archive = currentPath.archiveFile
+                        if (lastAskedArchive != archive && (activity as? FileListActivity)?.activeFragment == this) {
+                            lastAskedArchive = archive
+                            askArchivePassword(throwable)
+                        }
                     }
                     isAccessDenied -> {
                         binding.ivErrorIcon.setImageResource(R.drawable.shield_icon_white_24dp)
@@ -1885,7 +1895,11 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             val entered = suspendCoroutine<Boolean> { continuation ->
                 startActivity(exception.getUserAction(continuation, requireContext()).intent)
             }
-            if (entered) viewModel.reload()
+            if (entered) {
+                // Asked again if it was not the right one.
+                lastAskedArchive = null
+                viewModel.reload()
+            }
         }
     }
 

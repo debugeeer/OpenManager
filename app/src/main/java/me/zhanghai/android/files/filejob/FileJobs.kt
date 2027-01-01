@@ -61,6 +61,7 @@ import me.zhanghai.android.files.file.isImage
 import me.zhanghai.android.files.file.loadFileItem
 import me.zhanghai.android.files.filelist.OpenFileAsDialogActivity
 import me.zhanghai.android.files.filelist.OpenFileAsDialogFragment
+import me.zhanghai.android.files.provider.archive.ArchivePasswordRequiredException
 import me.zhanghai.android.files.provider.archive.archiveFile
 import me.zhanghai.android.files.provider.archive.archiver.ArchiveWriter
 import me.zhanghai.android.files.provider.archive.createArchiveRootPath
@@ -552,6 +553,19 @@ private fun FileJob.showUserAction(exception: UserActionRequiredException): Bool
     } catch (e: InterruptedException) {
         throw InterruptedIOException().apply { initCause(e) }
     }
+
+/** An archive whose names are encrypted cannot be scanned without its password. */
+@Throws(IOException::class)
+private fun FileJob.requireArchiveList(source: Path) {
+    while (true) {
+        try {
+            source.readAttributes(BasicFileAttributes::class.java)
+            return
+        } catch (e: ArchivePasswordRequiredException) {
+            if (!showUserAction(e)) throw InterruptedIOException()
+        }
+    }
+}
 
 /**
  * Asks once, before starting, for the SD cards this job changes. Without the permission every
@@ -1058,6 +1072,12 @@ private fun FileJob.extractNatively(source: Path, targetDirectory: Path): Boolea
             true
         }
         result.code == NativeExtractor.CODE_CANCELLED -> throw InterruptedIOException()
+        // Asked here: file by file, as the classic extractor asks, each would be decoded from the
+        // beginning of its block.
+        result.needsPassword && result.format == NativeExtractor.FORMAT_SEVEN_ZIP -> {
+            if (!showUserAction(ArchivePasswordRequiredException(source, lastError))) throw InterruptedIOException()
+            extractNatively(source, targetDirectory)
+        }
         result.shouldFallBack && !mdict -> false
         result.code == NativeExtractor.CODE_NO_SPACE -> throw IOException(
             service.getString(
@@ -1209,6 +1229,9 @@ class CopyFileJob(private val sources: List<Path>, private val targetDirectory: 
         }
         if (sources.isEmpty()) {
             return
+        }
+        if (isExtract) {
+            for (source in sources) requireArchiveList(source)
         }
         val scanInfo = scan(
             sources, if (isExtract) {
