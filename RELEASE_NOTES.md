@@ -12,6 +12,9 @@
 ### 📁 Propiedades (#56)
 - **Propiedades de varios archivos y carpetas a la vez:** cuántos son, cuánto ocupan en total y cuánto ocupa cada uno.
 
+### 🧰 Herramientas
+- **Mantén pulsada una herramienta para quitarla de la lista** del menú «Herramientas» de los archivos, también las que salen en gris. Manteniendo pulsado el título «Herramientas» vuelven todas, con confirmación.
+
 ### 🌐 SMB (#45)
 - **Descargas más rápidas desde servidores que trabajan con bloques de 64 KB:** en la prueba con 20 ms de latencia pasan de 11 a 37 MB/s. Con los servidores que aceptan bloques de 1 MB la velocidad es la misma que antes.
 
