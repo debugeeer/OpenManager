@@ -95,6 +95,7 @@ import me.zhanghai.android.files.file.isPdf
 import me.zhanghai.android.files.file.isDocx
 import me.zhanghai.android.files.provider.archive.ArchivePasswordRequiredException
 import me.zhanghai.android.files.provider.common.newInputStream
+import me.zhanghai.android.files.provider.common.isEncrypted
 import me.zhanghai.android.files.provider.common.isWritable
 import me.zhanghai.android.files.provider.linux.LinuxPath
 import me.zhanghai.android.files.viewer.audio.AudioPlayerActivity
@@ -119,6 +120,7 @@ import me.zhanghai.android.files.navigation.BookmarkDirectory
 import me.zhanghai.android.files.navigation.NavigationFragment
 import me.zhanghai.android.files.navigation.NavigationRootMapLiveData
 import me.zhanghai.android.files.provider.archive.archiveFile
+import me.zhanghai.android.files.provider.archive.archivePasswords
 import me.zhanghai.android.files.provider.archive.createArchiveRootPath
 import me.zhanghai.android.files.provider.archive.isArchivePath
 import me.zhanghai.android.files.provider.archive.existingFolderAboveArchive
@@ -302,6 +304,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     private val highlightHandler = Handler(Looper.getMainLooper())
     private var clearHighlightRunnable: Runnable? = null
     private var listPrepareJob: kotlinx.coroutines.Job? = null
+    /** The archive whose files were last read with these passwords: not tried again for each file. */
+    private var unlockedArchive: Pair<Path, List<String>>? = null
     private var fileHeadJob: kotlinx.coroutines.Job? = null
     private var goneArchiveJob: kotlinx.coroutines.Job? = null
     private var listPrepareGeneration: Long = 0L
@@ -1892,16 +1896,18 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
 
     private fun askArchivePassword(exception: ArchivePasswordRequiredException) {
         viewLifecycleOwner.lifecycleScope.launch {
-            val entered = suspendCoroutine<Boolean> { continuation ->
-                startActivity(exception.getUserAction(continuation, requireContext()).intent)
-            }
-            if (entered) {
+            if (enterArchivePassword(exception)) {
                 // Asked again if it was not the right one.
                 lastAskedArchive = null
                 viewModel.reload()
             }
         }
     }
+
+    private suspend fun enterArchivePassword(exception: ArchivePasswordRequiredException): Boolean =
+        suspendCoroutine { continuation ->
+            startActivity(exception.getUserAction(continuation, requireContext()).intent)
+        }
 
     private fun applyPendingHighlightIfReady(): Boolean {
         val target = pendingHighlightPath ?: return false
@@ -3392,7 +3398,50 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         confirmPanelFocus()
         // The archive was deleted or moved meanwhile (from the other panel): say so and leave it,
         // instead of a misleading error from the viewer.
-        if (!leaveGoneArchive(file.path) { openExistingFile(file) }) openExistingFile(file)
+        if (!leaveGoneArchive(file.path) { openReadableFile(file) }) openReadableFile(file)
+    }
+
+    /**
+     * Asks for the password of an encrypted file before opening it: most viewers could only say
+     * that it is missing, and what it is can't be told from its first bytes either.
+     */
+    private fun openReadableFile(file: FileItem) {
+        val path = file.path
+        if (!path.isArchivePath || file.attributes.isDirectory || !file.attributes.isEncrypted() ||
+            viewModel.pickOptions != null || path.archiveFile to path.archivePasswords == unlockedArchive
+        ) {
+            openExistingFile(file)
+            return
+        }
+        fileHeadJob?.cancel()
+        val owner = viewLifecycleOwner
+        fileHeadJob = owner.lifecycleScope.launch {
+            while (true) {
+                val passwords = path.archivePasswords
+                val exception = if (passwords.isEmpty()) {
+                    ArchivePasswordRequiredException(path, null)
+                } else {
+                    runInterruptible(Dispatchers.IO) {
+                        try {
+                            path.newInputStream().use { it.read() }
+                            null
+                        } catch (e: ArchivePasswordRequiredException) {
+                            e
+                        } catch (e: java.io.IOException) {
+                            // The viewer tells what is wrong with it.
+                            null
+                        }
+                    }
+                }
+                if (exception == null) {
+                    unlockedArchive = path.archiveFile to passwords
+                    break
+                }
+                if (!enterArchivePassword(exception)) return@launch
+            }
+            // A dialog cannot be shown once the state is saved.
+            owner.withStarted { openExistingFile(file) }
+        }
     }
 
     private fun openExistingFile(file: FileItem) {
