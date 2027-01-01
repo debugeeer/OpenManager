@@ -2,7 +2,7 @@
 # #67: the key that is used to sign, brought in once; and the automatic one, always the same.
 set -u; . ./lib.sh; adb() { timeout 60 "$(which adb)" "$@"; }
 SIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1); A=com.beemdevelopment.aegis
-OLD=18dc7e7d20c50e7926854f36d7db42980743364a3a97f43d362fc53474062c6f; NEW=c25ff396f82fa7a67a3c8677ef64185929a40552fbd1a2f4190d612d5329c9c3
+OLD=c4af34624ea7c158282049faeedc1777ff60a655bda6413f166f737dfef3e54f; NEW=c25ff396f82fa7a67a3c8677ef64185929a40552fbd1a2f4190d612d5329c9c3
 [ "$(keytool -list -keystore old.jks -storepass almacen1 -alias mia 2>/dev/null | tail -1 | grep -oE '[0-9A-F:]{95}' | tr -d : | tr A-F a-f)" = $OLD ] || echo "      (the certificate of old.jks is another)"
 # clone <label>: clones with the dialog and leaves the certificate in $c
 clone() { adb shell rm -f /sdcard/k/a_clone.apk; adb shell am start -W -n $MAIN --es SHOW_DEMO_DIALOG apk_clone --es DEMO_FILE /sdcard/k/a.apk >/dev/null 2>&1; wait_t "$A.clone"; for _ in 1 2 3; do adb shell input swipe 540 1500 540 700 300; done; sleep 1; shot clone-$1; s=$(texts | tr '|' '\n' | grep '^Signature: '); button OK
@@ -16,7 +16,7 @@ for n in re.findall(r"<node [^>]*>",sys.stdin.read()):
     if "EditText" in n: a,b,c,d=map(int,re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"",n).groups()); print((a+c)//2-60,(b+d)//2)'; }
 # bring <file> <store password> <key password>
 bring() { view file:///storage/emulated/0/k; sleep 3; quiet; tap text $1; wait_t "password" || fail "no dialog for $1: $(echo "$t" | cut -c1-300)"; type_ "$(edits | sed -n 1p)" $2; [ -n "$3" ] && type_ "$(edits | sed -n 2p)" $3; shot $1-$2; button "Import and use" || tap text "Import and use"; sleep 2; }
-adb root >/dev/null; adb wait-for-device; sleep 3; adb install -r -t apks/app-debug.apk >/dev/null || fail install; adb shell settings put global hide_error_dialogs 1; grants
+adb root >/dev/null; adb wait-for-device; sleep 3; timeout 300 $(which adb) install -r -t apks/app-debug.apk >/dev/null || { fail install; end; exit 1; }; adb shell settings put global hide_error_dialogs 1; grants
 curl -sfL -o a.apk https://f-droid.org/repo/${A}_82.apk; adb shell mkdir -p /sdcard/k; adb push a.apk /sdcard/k/ >/dev/null; adb push old.jks /sdcard/k/ >/dev/null; adb push new.jks /sdcard/k/ >/dev/null
 adb shell am start -W -n $MAIN >/dev/null 2>&1; sleep 6; quiet
 clone automatic; a1=$c; adb shell am force-stop $PKG; clone automatic-again; [ -n "$a1" ] && [ "$a1" = "$c" ] && pass "the automatic key is the same after starting again" || fail "automatic: $a1 and $c"
