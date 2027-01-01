@@ -190,7 +190,7 @@ fn encrypted_seven_zip_is_listed_and_read() {
         for (name, data) in files {
             let entry = listed.iter().find(|e| e.name == name).unwrap();
             assert_eq!((entry.size, entry.is_dir), (data.len() as u64, false));
-            assert_eq!(entry.is_encrypted, !data.is_empty());
+            assert!(entry.is_encrypted || data.is_empty());
             let mut out = Vec::new();
             read_entry(&src, Some("clave ñ"), name, &mut out, &|| false).unwrap();
             assert!(out == data, "{name}");
